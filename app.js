@@ -57,14 +57,18 @@
   const fx = {
     shards: [], pending: [], rings: [], texts: [], bolts: [], sparks: [],
     trails: new Map(), trauma: 0, stop: 0, paddleHit: 0, banner: null, heat: Array(H).fill(0), lockFlash: [],
-    slide: new Map(), slideWait: 0, // koliko je koja celija jos nize od svog novog mjesta
+    // Zid koji se zatvara: celija -> komad u letu. Pravila su ga vec pomaknula, ovo je samo prikaz.
+    slide: new Map(), hit: [0, 0], landed: 0, bump: 0, bumpV: 0, lit: Array(H).fill(false),
   };
+  // Eksplozija komad gurne dolje (KICK), a on onda "padne" natrag gore (PULL), sve u celijama i sekundama.
+  const PULL = 60;
+  const KICK = 6.5;
 
   function clearFx() {
     for (const k of ["shards", "pending", "rings", "texts", "bolts", "sparks", "lockFlash"]) fx[k] = [];
     fx.trails.clear();
     fx.slide.clear();
-    fx.trauma = fx.stop = 0;
+    fx.trauma = fx.stop = fx.landed = fx.bump = fx.bumpV = 0;
     fx.banner = null;
   }
 
@@ -128,21 +132,30 @@
     for (let r = 0; r < H; r++) {
       if (!fuseLit(r)) continue;
       g.fillStyle = Art.FUSE;
-      const y = brickY(r, 0, up, Math.round(c)) + 0.36;
+      const y = brickY(r, up, Math.round(c)) + 0.36;
       g.fillRect(-RIM + 0.09, y, 0.14, 0.28);
       g.fillRect(W + RIM - 0.23, y, 0.14, 0.28);
     }
     drawBricks(g, c, up);
   }
 
-  // Pri razbijanju se celija do novog mjesta dovuce; pomak je na cijeli piksel, da se ne vide savovi.
-  const brickY = (r, col, up, px) => rowY(r, up) + (up ? 0 : Math.round((fx.slide.get(s.grid[r][col]) || 0) * px) / px);
+  const lag = (cell) => (fx.slide.has(cell) ? fx.slide.get(cell).d : 0);
+  // Mjesto reda s fitiljem, na cijeli piksel.
+  const brickY = (r, up, px) => rowY(r, up) + (up ? 0 : Math.round(lag(s.grid[r][0]) * px) / px);
   // Fitilj se crta tek kad je cijeli red na okupu.
-  const fuseLit = (r) => s.hot[r] && s.grid[r].every((cell) => fx.slide.get(cell) === fx.slide.get(s.grid[r][0]));
+  const fuseLit = (r) => s.hot[r] && s.grid[r].every((cell) => lag(cell) === lag(s.grid[r][0]) && !(fx.slide.get(cell) || {}).a);
+
+  // Komad u letu crta se malo zaokrenut oko svoje sredine.
+  function pose(g, b) {
+    g.translate(b.cx + b.x, b.cy + b.d);
+    g.rotate(b.a);
+    g.translate(-b.cx, -b.cy);
+  }
 
   function drawBricks(g, c, up) {
     const px = Math.round(c);
     const marked = new Set();
+    const flying = [];
     const same = (r, col, id) => r >= 0 && r < H && col >= 0 && col < W && s.grid[r][col] && s.grid[r][col].id === id;
     for (let r = 0; r < H; r++) {
       for (let col = 0; col < W; col++) {
@@ -155,12 +168,22 @@
           (same(r, col + 1, cell.id) ? 2 : 0) |
           (same(below, col, cell.id) ? 4 : 0) |
           (same(r, col - 1, cell.id) ? 8 : 0);
-        g.drawImage(Art.brick(cell.k, mask, px), col, brickY(r, col, up, px), 1, 1);
+        const img = Art.brick(cell.k, mask, px);
+        const b = fx.slide.get(cell);
+        if (b) flying.push([b, img, col, r]);
+        else g.drawImage(img, col, rowY(r, up), 1, 1);
       }
+    }
+    // mrvu vece celije, da se u zaokrenutom komadu ne vide savovi
+    for (const [b, img, col, r] of flying) {
+      g.save();
+      pose(g, b);
+      g.drawImage(img, col - 0.012, r - 0.012, 1.024, 1.024);
+      g.restore();
     }
     for (let r = 0; r < H; r++) {
       if (!fuseLit(r)) continue;
-      const y = brickY(r, 0, up, px) + 0.5;
+      const y = brickY(r, up, px) + 0.5;
       const beat = 0.75 + 0.25 * Math.sin(performance.now() / 160 + r);
       g.strokeStyle = "rgba(20,12,6,0.55)";
       g.lineWidth = 0.26;
@@ -180,7 +203,8 @@
         if (!cell || !cell.gift || marked.has(cell.id)) continue;
         marked.add(cell.id);
         g.save();
-        g.translate(col + 0.5, brickY(r, col, up, px) + 0.5);
+        if (fx.slide.has(cell)) pose(g, fx.slide.get(cell));
+        g.translate(col + 0.5, rowY(r, up) + 0.5);
         if (fuseLit(r)) {
           g.fillStyle = Art.COLORS[cell.k];
           g.beginPath();
@@ -465,6 +489,7 @@
       const jolt = (hz, at) => Math.round(Math.sin(t * hz + at) * shake * view.cell * 0.3 * view.dpr) / view.dpr;
       g.translate(jolt(83, 0), jolt(97, 2));
     }
+    g.translate(0, Math.round(fx.bump * view.cell * view.dpr) / view.dpr);
     // osovina
     const midY = view.by + (H / 2) * view.cell;
     g.fillStyle = "#55555b";
@@ -615,6 +640,7 @@
       sparks(e.x, CFG.paddleY, 4, Art.INK, 5);
     }
     if (e.type === "break") {
+      fx.hit = e.at;
       if (e.cause === "ball" || e.cause === "pierce") Snd.play("brick", e.chain);
       const wide = e.cells.length > 3;
       for (const c of e.cells) {
@@ -628,12 +654,7 @@
       fx.trauma = Math.min(1, fx.trauma + 0.4);
       fx.stop = Math.max(fx.stop, 0.06);
     }
-    if (e.type === "settle") {
-      for (const [cell, by] of e.cells) fx.slide.set(cell, (fx.slide.get(cell) || 0) + by);
-      // Red koji puca jos se vidi dok se krhotine razlijecu, pa ostatak krene za njim malo kasnije.
-      if (e.rows) fx.slideWait = 0.17;
-      else Snd.play("rise");
-    }
+    if (e.type === "settle") toss(e);
     if (e.type === "bomb") {
       Snd.play("bomb");
       fx.trauma = Math.min(1, fx.trauma + 0.55);
@@ -684,6 +705,146 @@
 
   let clunked = true;
 
+  // ---------- zid se zatvara ----------
+
+  // Zid se raspadne na blokove. Svaki krene kad eksplozija stigne do njega, odleti dolje pa "padne" gore.
+  function toss(e) {
+    const by = new Map(e.cells);
+    const seen = new Set();
+    if (!fx.slide.size) fx.landed = 0;
+    const flood = (r, c, id, n, out) => {
+      const cell = r >= 0 && r < H && s.grid[r][c];
+      if (!cell || seen.has(cell) || cell.id !== id || by.get(cell) !== n) return out;
+      seen.add(cell);
+      out.push([r, c]);
+      for (const [y, x] of [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]) flood(y, x, id, n, out);
+      return out;
+    };
+    for (let r = 0; r < H; r++) {
+      for (let c = 0; c < W; c++) {
+        const cell = s.grid[r][c];
+        if (!cell || seen.has(cell) || !by.has(cell)) continue;
+        const n = by.get(cell);
+        const cells = flood(r, c, cell.id, n, []);
+        // komad koji je vec u letu nastavlja odande gdje jest
+        const old = cells.map(([y, x]) => fx.slide.get(s.grid[y][x])).filter(Boolean).sort((p, q) => q.d - p.d)[0];
+        const deep = Math.abs(r + n - fx.hit[0]);
+        const far = Math.min(...cells.map(([, x]) => Math.abs(x - fx.hit[1])));
+        const wild = e.rows ? 1 : 1.5;
+        const b = {
+          d: n + (old ? old.d : 0), v: old ? old.v : 0, a: 0, x: 0,
+          a0: old ? old.a : 0, x0: old ? old.x : 0,
+          wait: e.rows ? far * 0.024 + Math.min(deep, 8) * 0.01 : 0.03,
+          kick: e.rows ? KICK + Math.min(deep, 8) * 0.7 + rnd(0, 1.8) : rnd(3, 5),
+          tilt: rnd(0.07, 0.17) * wild * (Math.random() < 0.5 ? -1 : 1), drift: rnd(-0.12, 0.12),
+          t: 0, len: 1, hit: false, cells,
+        };
+        middle(b);
+        for (const [y, x] of cells) fx.slide.set(s.grid[y][x], b);
+      }
+    }
+    Snd.play("pull", e.rows);
+  }
+
+  function middle(b) {
+    const mid = (i) => (Math.min(...b.cells.map((q) => q[i])) + Math.max(...b.cells.map((q) => q[i])) + 1) / 2;
+    b.cy = mid(0);
+    b.cx = mid(1);
+  }
+
+  function kickOff(b, v) {
+    b.wait = 0;
+    b.v = Math.max(b.v, b.kick, v);
+    b.len = (b.v + Math.sqrt(b.v * b.v + 2 * PULL * b.d)) / PULL;
+  }
+
+  function slam(b) {
+    fx.landed++;
+    Snd.play("slam", fx.landed);
+    fx.trauma = Math.min(0.75, fx.trauma + 0.03 * b.cells.length);
+    fx.bumpV -= 0.55 * b.cells.length;
+    for (const [r, c] of b.cells) {
+      const k = s.grid[r][c].k;
+      fx.lockFlash.push({ x: c, y: r, life: 0.1 });
+      if (r > 0 && (!s.grid[r - 1][c] || fx.slide.get(s.grid[r - 1][c]) === b)) continue;
+      // na mjestu udarca prasina ode u stranu, a mrvice padnu
+      for (const side of [-1, 1])
+        fx.sparks.push({ x: c + rnd(0.2, 0.8), y: r + 0.04, vx: side * rnd(3, 9), vy: rnd(0, 2.5), life: rnd(0.12, 0.3), color: Art.INK });
+      if (fx.shards.length < 500)
+        for (let i = 0; i < 2; i++)
+          fx.shards.push({
+            x: c + rnd(0.1, 0.9), y: r + rnd(0, 0.3), vx: rnd(-1.6, 1.6), vy: rnd(1, 6), a: rnd(0, 6), va: rnd(-14, 14),
+            d: rnd(0.05, 0.12), life: rnd(0.5, 1), color: Art.mix(Art.COLORS[k], "#000000", rnd(0, 0.4)),
+          });
+    }
+  }
+
+  function updateWall(dt) {
+    fx.bumpV += (-900 * fx.bump - 26 * fx.bumpV) * dt;
+    fx.bump = clamp(fx.bump + fx.bumpV * dt, -0.3, 0.3);
+    if (fx.slide.size) {
+      const now = new Map();
+      const all = new Set();
+      for (let r = 0; r < H; r++) {
+        for (let c = 0; c < W; c++) {
+          const b = fx.slide.get(s.grid[r][c]);
+          if (!b) continue;
+          if (!all.has(b)) b.cells = [];
+          all.add(b);
+          b.cells.push([r, c]);
+          now.set(s.grid[r][c], b);
+        }
+      }
+      fx.slide = now;
+      for (const b of all) {
+        if (b.wait > 0 && (b.wait -= dt) > 0) continue;
+        if (!b.t) kickOff(b, 0);
+        b.t += dt;
+        b.v -= PULL * dt;
+        b.d += b.v * dt;
+      }
+      // Donji komad ne moze proci kroz gornji: gura ga ispred sebe. Par prolaza jer su komadi isprepleteni.
+      for (let pass = 0; pass < 3; pass++) {
+        for (const b of all) {
+          for (const [r, c] of b.cells) {
+            let y = r - 1;
+            while (y >= 0 && !s.grid[y][c]) y--;
+            const top = y >= 0 && fx.slide.get(s.grid[y][c]);
+            if (!top || top === b || b.d >= top.d - (r - y - 1)) continue;
+            b.d = top.d - (r - y - 1);
+            if (!b.t) {
+              kickOff(b, top.v);
+              b.t = dt;
+            } else b.v = Math.max(b.v, top.v);
+          }
+        }
+      }
+      for (const b of all) {
+        middle(b);
+        const u = clamp(b.t / b.len, 0, 1);
+        b.a = b.a0 * (1 - u) + b.tilt * Math.sin(Math.PI * u);
+        b.x = b.x0 * (1 - u) + b.drift * Math.sin(Math.PI * u);
+        if (b.d > 0 || b.wait > 0) continue;
+        b.a = b.x = b.a0 = b.x0 = b.tilt = b.drift = b.d = 0;
+        if (!b.hit) slam(b);
+        // jedan mali odskok, pa je na mjestu
+        if (!b.hit && b.v < -5) b.v *= -0.2;
+        else for (const [r, c] of b.cells) fx.slide.delete(s.grid[r][c]);
+        b.hit = true;
+      }
+      if (!fx.slide.size && fx.landed > 3) {
+        Snd.play("shut");
+        fx.trauma = Math.min(0.8, fx.trauma + 0.25);
+      }
+    }
+    // fitilj se ponovno upali kad mu se red sastavi
+    for (let r = 0; r < H; r++) {
+      const lit = s.phase === "break" && fuseLit(r);
+      if (lit && !fx.lit[r] && fx.landed) for (let x = 0; x <= W; x += 0.5) sparks(x, r + 0.5, 1, Art.FUSE, 6);
+      fx.lit[r] = lit;
+    }
+  }
+
   function updateFx(dt) {
     const move = (list, g) => {
       for (const q of list) {
@@ -714,13 +875,7 @@
       for (const q of fx[k]) q.life -= dt;
       fx[k] = fx[k].filter((q) => q.life > 0);
     }
-    if (fx.slideWait > 0) fx.slideWait -= dt;
-    else
-      for (const [cell, d] of fx.slide) {
-        const left = d - dt * Math.max(7, 14 * d);
-        if (left > 0) fx.slide.set(cell, left);
-        else fx.slide.delete(cell);
-      }
+    updateWall(dt);
     fx.trauma = Math.max(0, fx.trauma - 1.7 * dt);
     fx.paddleHit = Math.max(0, fx.paddleHit - 8 * dt);
     if (fx.banner && (fx.banner.life -= dt) <= 0) fx.banner = null;

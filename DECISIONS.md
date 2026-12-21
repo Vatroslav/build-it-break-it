@@ -2,6 +2,16 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - 0.10.0, zid se razleti pa tresne natrag
+Vatra: "Efekt povlačenja retka gore mora biti zanimljiviji. Raniji efekt kad su blokovi padali dolje je bio
+baš fun sam po sebi."
+- **Pravila se ne mijenjaju, ovo je samo prikaz.** Zid je u pravilima već na novom mjestu; slika za njim
+  kasni najviše 0,8 s.
+- **Uzeto je ono što je pad činilo zabavnim: svaki blok za sebe, težina i udarac.** Eksplozija gurne blokove
+  dolje valom od mjesta pogotka, oni se nagnu, pa "padnu" gore i tresnu jedan za drugim: bljesak, mrvice koje
+  padaju, trzaj ploče i sve viši udarci.
+- Stariji prikaz (cijeli zid jednako klizne za red) bio je uredan, ali bez težine.
+
 ## 2026-12-21 - 0.9.0, ništa više ne pada
 Vatra: "Trenutno i dalje pada ako ostane neki blok nespojen s ostatkom. Bolje da taj blok 'pada' nazad gore."
 - **Odvojeni komad se digne prema stropu** u cjelini, dok na nešto ne naleti, i ostane ondje. Vrijedi za

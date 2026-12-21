@@ -117,11 +117,22 @@
       for (let i = 0; i < 9; i++) noise(0.07, { vol: 0.22, freq: 2600 - i * 180, q: 2, at: i * 0.024 });
       tone(140, 0.4, { type: "sine", vol: 0.5, to: 42 });
     },
-    // odvojeni komad se digne i zalijepi za zid
-    rise: () => {
-      if (!ready("rise", 0.08)) return;
-      tone(130, 0.14, { type: "sine", vol: 0.16, to: 260 });
-      tone(110, 0.09, { type: "sine", vol: 0.24, to: 60, at: 0.13 });
+    // zid odleti pa ga povuce gore; blokovi tresnu jedan za drugim, svaki malo vise, a zadnji zatvori zid
+    pull: (rows) => {
+      if (!ready("pull", 0.1)) return;
+      if (rows) noise(0.4, { vol: 0.7, freq: 200, to: 1600, q: 1.2, at: 0.05 });
+      else tone(120, 0.16, { type: "sine", vol: 0.14, to: 260 });
+    },
+    slam: (n) => {
+      if (!ready("slam", 0.022)) return;
+      const f = 120 * Math.pow(1.06, Math.min(n, 16));
+      tone(f, 0.11, { type: "sine", vol: 0.34, to: f * 0.45 });
+      noise(0.035, { vol: 0.2, freq: 1500 + 60 * Math.min(n, 16), to: 700 });
+    },
+    shut: () => {
+      if (!ready("shut", 0.1)) return;
+      tone(92, 0.4, { type: "sine", vol: 0.36, to: 34 });
+      noise(0.28, { vol: 0.24, freq: 420, to: 80, type: "lowpass" });
     },
     bomb: () => {
       if (!ready("bomb", 0.05)) return;
