@@ -2,6 +2,16 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-21 - 0.2.0, nakon prvog igranja
+Vatra: "Igra je fun! Ali Munja i Proboj su prejaki."
+- **Uzrok:** oba su dosezala redove s fitiljem uz strop, pa je padalo i sve ispod njih. Munja je u
+  prosjeku odmah rušila 28-35 polja od 44-51 (bot, `tools/gifts.js`).
+- **Munja pogađa samo donji rub zida**, i dalje četiri polja. Sad odmah ruši oko 11 polja.
+- **Proboj staje na redu s fitiljem:** digne ga i odbije se. Donosi 11-12 polja više nego bez dara
+  (prije 18-19), kao Bomba.
+- **Odbačeno: kraći Proboj.** Sa 4 na 2 s učinak ostaje gotovo isti, jer sve riješi jedan prolaz.
+- Trajanje partije bota ostalo je gotovo isto (9-12 min).
+
 ## 2026-12-21 - prva igriva verzija
 - **Računalo i mobitel od prve verzije** (Vatra).
 - **Ploča se okrene, zid ostane.** To je spoj dviju igara u jednu: isti blokovi su prvo tvoj zid,

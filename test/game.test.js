@@ -133,6 +133,33 @@ test("tri lopte iz jedne: tocno tri, svaka na svojem putu", () => {
   assert.equal(new Set(xs).size, 3);
 });
 
+test("Munja pogada samo donji rub zida, nikad red uz strop iznad drugih blokova", () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = breaking(["AABBCCDDEE", "FFGGHHIIJJ", "K.LL.MM..N"]);
+    s.rng = seed;
+    s.gifts = [{ k: "Z", x: s.paddle.x, y: G.CFG.paddleY + 0.2 }];
+    const edge = [2, 1, 2, 2, 1, 2, 2, 1, 1, 2];
+    const zap = run(s, 1).find((e) => e.type === "zap");
+    assert.equal(zap.cells.length, G.CFG.zapCount);
+    for (const [r, c] of zap.cells) assert.equal(r, edge[c]);
+    assert.ok(s.grid[0].every(Boolean));
+  }
+});
+
+test("Proboj prolazi kroz obicne blokove, ali se odbije od reda s fitiljem", () => {
+  const s = breaking(["AABBCCDDEE", "FFGGHHIIJJ", "....K.....", "....L....."]);
+  s.started = true;
+  s.fx.pierce = 4;
+  s.balls = [{ x: 4.5, y: 6, vx: 0, vy: -1, sp: 1, stuck: false, off: 0 }];
+  const events = [];
+  while (s.balls[0].vy < 0) events.push(...run(s, 1));
+  assert.equal(events.filter((e) => e.type === "row").length, 1);
+  assert.equal(s.grid[2][4], null);
+  assert.equal(s.grid[3][4], null);
+  assert.ok(s.grid[1].every((c) => c === null));
+  assert.ok(s.grid[0].every(Boolean));
+});
+
 test("kad sve lopte padnu u istom trenutku dolazi tocno jedna nova i kazna je jedna", () => {
   const s = breaking(["AAAA......"]);
   s.started = true;

@@ -9,12 +9,11 @@ function lcg(seed) {
 }
 
 // skill 0..1: koliko dobro slaze i koliko precizno hvata loptu
-function makeBot(seed, skill) {
+function makeBot(seed, skill, px = 5) {
   const rnd = lcg(seed);
   let plan = null;
   let planFor = null;
   let aimOff = 0;
-  let px = 5;
 
   function evaluate(s, cells) {
     const g = s.grid.map((row) => row.map((c) => (c ? 1 : 0)));

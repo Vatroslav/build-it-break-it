@@ -384,13 +384,16 @@
     b[axis] += d;
     const lo = (v) => Math.floor(v - Q + 1e-9);
     const hi = (v) => Math.floor(v + Q - 1e-9);
-    const cells = [];
+    let cells = [];
     for (let r = lo(b.y); r <= hi(b.y); r++)
       for (let c = lo(b.x); c <= hi(b.x); c++) if (occupied(s, r, c)) cells.push([r, c]);
     if (!cells.length) return;
     if (s.fx.pierce > 0) {
-      for (const [r, c] of cells) if (occupied(s, r, c)) hit(s, r, c);
-      return;
+      // Proboj staje na redu s fitiljem. Inace jednim prolazom do stropa digne sve redove.
+      const fuse = cells.filter(([r]) => s.hot[r]);
+      for (const cell of cells) if (!fuse.includes(cell) && occupied(s, cell[0], cell[1])) hit(s, cell[0], cell[1]);
+      cells = fuse.filter(([r, c]) => occupied(s, r, c));
+      if (!cells.length) return;
     }
     const dist = ([r, c]) => (axis === "x" ? Math.abs(r + 0.5 - b.y) : Math.abs(c + 0.5 - b.x));
     cells.sort((a, z) => dist(a) - dist(z));
@@ -458,8 +461,14 @@
       }
     }
     if (g.k === "Z") {
+      // Munja dolazi odozdo: u svakom stupcu moze pogoditi samo zadnje polje. Dok je birala bilo koje,
+      // cesto bi pogodila red uz strop i srusila vecinu zida odjednom.
       const cells = [];
-      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (s.grid[r][c]) cells.push([r, c]);
+      for (let c = 0; c < W; c++) {
+        let r = H - 1;
+        while (r >= 0 && !s.grid[r][c]) r--;
+        if (r >= 0) cells.push([r, c]);
+      }
       const picked = [];
       while (picked.length < CFG.zapCount && cells.length)
         picked.push(cells.splice(Math.floor(rand(s) * cells.length), 1)[0]);

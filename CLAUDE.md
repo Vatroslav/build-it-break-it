@@ -21,6 +21,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 | `strings.js` | sav tekst, oba jezika |
 | `dev.js` | dev konzola i prijava buga, samo na localhostu |
 | `tools/bot.js`, `tools/measure.js` | bot i mjerenje tempa (`npm run measure`) |
+| `tools/gifts.js` | koliko koje pojačanje sruši; proba drugih brojki: `node tools/gifts.js 40 pierceTime=2` |
 | `tools/replay.js` | ponavljanje prijave buga |
 
 ## Pokretanje i provjera
