@@ -2,6 +2,18 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-21 - 0.8.0, zid se zatvori umjesto da padne
+Vatra: "Dosta je lagano" pa "ako utjeram loptu do retka s fitiljem, sve ostalo padne".
+- **Red s fitiljem pukne cijeli, a sve ispod njega ode jedan red prema stropu**, kao kad u Tetrisu
+  nestane red. Pada samo ono što ni nakon pomaka nema oslonca (kod bota 2 % polja, prije 19 %).
+- **Zašto baš to.** U 0.7.0 mu je igra s rundama postajala lakša: runde 1-6 očistio 3 od 6, runde 7-12 sve,
+  prosječno za 10 s. Pad je odnosio samo petinu polja, ali baš raštrkana, koja se inače gađaju jedno po jedno.
+- Botu jak zid bez roka traje 47 s umjesto 24 s. Vrijeme nije dirano (25 s), podešava se po Vatrinim partijama.
+- **Isprobano i nije uvedeno:** ništa ne pada pa ostatak visi u zraku (35 s); fitilj digne samo 5 polja
+  (bot ne očisti ni za 90 s).
+- **Vatra odbio: razine težine** (Lagano, Normalno, Teško). Traži uzrok u pravilu, ne u brojkama.
+- Lopta u šupljini zida ide sa zidom. U 5 milijuna koraka bota nijednom nije završila u bloku.
+
 ## 2026-12-21 - 0.7.0, najviše 22 bloka i 25 sekundi
 Vatra na prijedlog iz njegova zapisa (0.6.1 ispod): "Da, napravi to".
 - **`maxQuota` 30 → 22, `breakTime` 40 → 25.** Cilj: slaganje lakše, razbijanje teže, i da ostatak zida
@@ -77,7 +89,7 @@ Vatra: "Igra je fun! Ali Munja i Proboj su prejaki."
 - **Ploča se okrene, zid ostane.** To je spoj dviju igara u jednu: isti blokovi su prvo tvoj zid,
   pa tvoja meta. Izmjenjivanje dviju odvojenih igara dalo bi dvije poznate igre, ne novu.
 - **Pun red ne nestaje, nego dobije fitilj.** Dobro slaganje se tako isplati tek pri razbijanju:
-  jedan pogodak digne cijeli red, a sve što je o njemu visjelo padne za dvostruke bodove.
+  jedan pogodak digne cijeli red. (Do 0.8.0 je i sve što je o njemu visjelo palo.)
 - **Pojačanje je u bloku** (od 0.4.0 samo u nekima). Blok koji loptom razbiješ do kraja ispusti svoje pojačanje, pa pri slaganju
   biraš i kamo ćeš ga staviti. (Do 0.6.0 ono što padne nije davalo pojačanje.)
 - **Bez života.** Vatri se životi ne sviđaju. Izgubljena zadnja lopta nosi -100 bodova, bodovi smiju

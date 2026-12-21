@@ -309,11 +309,40 @@
     return cell;
   }
 
-  // Makne zadane celije. Pun (zicani) red pukne cijeli cim mu nestane jedna celija.
-  // Sve sto nakon toga vise ne visi o stropu pada i nosi dvostruke bodove.
+  function overlaps(s, b) {
+    const Q = CFG.ballBox - 1e-9;
+    for (let r = Math.floor(b.y - Q); r <= Math.floor(b.y + Q); r++)
+      for (let c = Math.floor(b.x - Q); c <= Math.floor(b.x + Q); c++) if (occupied(s, r, c)) return r;
+    return -1;
+  }
+
+  // Red s fitiljem je pukao i prazan je: sve ispod njega ode jedan red prema stropu, kao u Tetrisu.
+  function closeRows(s, rows) {
+    for (const r of rows.slice().sort((a, z) => z - a)) {
+      s.grid.splice(r, 1);
+      s.grid.push(Array(W).fill(null));
+      s.hot.splice(r, 1);
+      s.hot.push(false);
+    }
+    const above = (y) => rows.filter((r) => r < y).length;
+    for (const b of s.balls) {
+      if (b.rows) b.rows = b.rows.filter((r) => !rows.includes(r)).map((r) => r - above(r));
+      // Loptu u supljini zid ponese sa sobom; ako vrhom i dalje dira susjedni red, stane tik do njega.
+      if (overlaps(s, b) < 0) continue;
+      b.y -= above(Math.floor(b.y));
+      const r = overlaps(s, b);
+      if (r < 0) continue;
+      const own = Math.floor(b.y);
+      b.y = r < own ? own + CFG.ballBox : own + 1 - CFG.ballBox;
+    }
+    emit(s, "shift", { rows });
+  }
+
+  // Makne zadane celije. Pun (zicani) red pukne cijeli cim mu nestane jedna celija, a zid se za njim zatvori.
+  // Sto ni tada ne visi o stropu pada i nosi dvostruke bodove. Vraca true ako su se redovi pomaknuli.
   function destroy(s, cells, cause) {
     const queue = cells.filter(([r, c]) => occupied(s, r, c));
-    if (!queue.length) return;
+    if (!queue.length) return false;
     const origin = queue[0];
     const seen = new Set(queue.map(([r, c]) => r * W + c));
     const rows = [];
@@ -341,6 +370,7 @@
     if (rows.length) emit(s, "row", { rows, at: origin });
     emit(s, "break", { cells: broken, cause, at: origin, chain: s.chain });
 
+    if (rows.length) closeRows(s, rows);
     const fallen = loose(s);
     for (const f of fallen) {
       take(s, f.r, f.c);
@@ -352,6 +382,7 @@
     s.stats.broken += broken.length;
     s.stats.fallen += fallen.length;
     emit(s, "score", { pts: gained, r: origin[0], c: origin[1], mult: multiplier(s) });
+    return rows.length > 0;
   }
 
   function loose(s) {
@@ -405,8 +436,9 @@
         for (let dc = -2; dc <= 2; dc++)
           if ((dr || dc) && dr * dr + dc * dc <= R * R) cells.push([r + dr, c + dc]);
       emit(s, "bomb", { r, c });
-      destroy(s, cells, "bomb");
-    } else destroy(s, [[r, c]], cause);
+      return destroy(s, cells, "bomb");
+    }
+    return destroy(s, [[r, c]], cause);
   }
 
   // Lopta se mice os po os, pa spojevi izmedu susjednih blokova ne mogu izmisliti lazni kut.
@@ -420,7 +452,8 @@
       for (let c = lo(b.x); c <= hi(b.x); c++) if (occupied(s, r, c)) cells.push([r, c]);
     if (!cells.length) return;
     const blocked = cells.filter(([r]) => !passes(s, b, r));
-    for (const cell of cells) if (!blocked.includes(cell) && occupied(s, cell[0], cell[1])) hit(s, cell[0], cell[1], "pierce");
+    for (const cell of cells)
+      if (!blocked.includes(cell) && occupied(s, cell[0], cell[1]) && hit(s, cell[0], cell[1], "pierce")) return; // zid se pomaknuo, popis celija vise ne vrijedi
     cells = blocked.filter(([r, c]) => occupied(s, r, c));
     if (!cells.length) return;
     const dist = ([r, c]) => (axis === "x" ? Math.abs(r + 0.5 - b.y) : Math.abs(c + 0.5 - b.x));

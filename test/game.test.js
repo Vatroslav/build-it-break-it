@@ -190,12 +190,42 @@ test("pun red ostaje na ploci i postane zican", () => {
   assert.ok(s.events.some((e) => e.type === "hot"));
 });
 
-test("pogodak u zicani red rusi cijeli red i sve sto je o njemu visjelo", () => {
-  const s = breaking(["AAAABBBBCC", "D.........", "DDD......."]);
-  G.destroy(s, [[0, 9]], "ball");
-  assert.equal(G.countBricks(s), 0);
-  const fall = s.events.find((e) => e.type === "fall");
-  assert.equal(fall.cells.length, 4);
+const picture = (s, n) => s.grid.slice(0, n).map((r) => r.map((c) => (c ? String.fromCharCode(c.id) : ".")).join(""));
+
+test("red s fitiljem pukne cijeli, a sve ispod njega ode jedan red prema stropu", () => {
+  const s = breaking(["AA..AA..AA", "BBBBCCCCDD", "E...F....G", "EE..FF..GG"]);
+  G.destroy(s, [[1, 9]], "ball");
+  assert.deepEqual(picture(s, 4), ["AA..AA..AA", "E...F....G", "EE..FF..GG", ".........."]);
+  assert.ok(!s.events.some((e) => e.type === "fall"));
+  assert.equal(s.hot.length, G.H);
+  assert.equal(s.grid.length, G.H);
+});
+
+test("kad puknu dva reda odjednom, zid se zatvori za oba, a fitilj ostane na svom redu", () => {
+  const s = breaking(["AAAAABBBBB", "C.........", "DDDDDEEEEE", "FFFFFGGGGG", "H........."]);
+  G.destroy(s, [[0, 0], [2, 0]], "bomb");
+  assert.deepEqual(picture(s, 4), ["C.........", "FFFFFGGGGG", "H.........", ".........."]);
+  assert.deepEqual(s.hot.slice(0, 4), [false, true, false, false]);
+});
+
+test("sto ni nakon pomaka nema oslonca, padne", () => {
+  const s = breaking(["A.........", "BBBBBCCCCC", "D........E"]);
+  G.destroy(s, [[1, 5]], "ball");
+  assert.deepEqual(picture(s, 2), ["A.........", "D........."]);
+  assert.deepEqual(s.events.find((e) => e.type === "fall").cells.map((c) => [c.r, c.c]), [[1, 9]]);
+});
+
+test("loptu u supljini zid ponese sa sobom, pa ne zavrsi u bloku", () => {
+  const s = breaking(["AAAAABBBBB", "CCCC.DDDDD", "EEEEE.FFFF", "GGGGGGHHHH"]);
+  s.hot = s.hot.map((h, r) => r === 0);
+  s.balls = [
+    { x: 4.5, y: 1.5, vx: 0, vy: 1, sp: 1, stuck: false, off: 0 },
+    { x: 5.5, y: 2.5, vx: 0, vy: 1, sp: 1, stuck: false, off: 0 },
+    { x: 5.5, y: 9.5, vx: 0, vy: 1, sp: 1, stuck: false, off: 0 },
+  ];
+  G.destroy(s, [[0, 9]], "zap");
+  assert.deepEqual(s.balls.map((b) => b.y), [0.5, 1.5, 9.5]);
+  assert.deepEqual(picture(s, 3), ["CCCC.DDDDD", "EEEEE.FFFF", "GGGGGGHHHH"]);
 });
 
 test("nakon svakog razbijanja sve preostalo visi o stropu", () => {
