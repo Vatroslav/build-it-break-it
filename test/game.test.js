@@ -209,5 +209,6 @@ test("dev alati se ne ucitavaju iz stranice nego samo na lokalnom serveru", () =
   const app = fs.readFileSync(path.join(__dirname, "../app.js"), "utf8");
   const at = app.indexOf('"dev.js"');
   assert.ok(at > 0);
-  assert.ok(app.slice(at - 300, at).includes("LOCAL"));
+  const block = app.slice(app.lastIndexOf("if (LOCAL) {", at), at);
+  assert.ok(block.startsWith("if (LOCAL)") && !/^  }$/m.test(block));
 });

@@ -244,6 +244,17 @@ body.narrow #count {
   font-size: 17px;
 }
 
+/* dok razbijas, blokovi koji slijede nisu vazni */
+body.breaking #hold,
+body.breaking #right .slot {
+  opacity: 0.3;
+}
+
+body.menu .side,
+body.menu #count {
+  visibility: hidden;
+}
+
 #overlay {
   position: fixed;
   inset: 0;
@@ -252,7 +263,7 @@ body.narrow #count {
   place-items: center;
   overflow-y: auto;
   padding: 20px;
-  background: rgba(8, 8, 9, 0.86);
+  background: rgba(8, 8, 9, 0.93);
   touch-action: pan-y;
 }
 

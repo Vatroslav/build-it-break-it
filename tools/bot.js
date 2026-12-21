@@ -1,6 +1,7 @@
 // Bot koji igra cijele partije kroz isti step() kao i igrac. Sluzi za mjerenje i invarijante,
 // ne za procjenu zabave.
-const G = require("../game.js");
+(function () {
+const G = typeof require === "undefined" ? window.TAGame : require("../game.js");
 
 function lcg(seed) {
   let x = seed >>> 0;
@@ -103,4 +104,6 @@ function play(seed, skill, opts = {}) {
   return { s, rounds };
 }
 
-module.exports = { makeBot, play };
+if (typeof module !== "undefined") module.exports = { makeBot, play };
+else window.TABot = { makeBot, play };
+})();

@@ -1,0 +1,123 @@
+// Dev alati. Ucitavaju se samo na localhostu (app.js); objavljena stranica ih ne trazi.
+// Konzola: TADev.state(), TADev.load(json), TADev.fill(redova), TADev.toBreak(), TADev.give("T"),
+//          TADev.run(sekundi, uvjet) - vodi igru bez cekanja na ekran, pa stane,
+//          TADev.time(sekundi), TADev.bot(vjestina 0-1 ili false), TADev.report("opis")
+// F2 u igri: zamrzne igru, klik oznaci mjesto, upises sto ne valja, dobijes ID prijave.
+(function (root) {
+  "use strict";
+  const A = root.TAApp;
+  const G = root.TAGame;
+
+  function put(change) {
+    const s = JSON.parse(JSON.stringify(A.state()));
+    change(s);
+    A.setState(s);
+  }
+
+  async function send(comment, at) {
+    const body = {
+      comment,
+      at,
+      version: A.version(),
+      agent: navigator.userAgent,
+      size: [innerWidth, innerHeight],
+      record: A.record(),
+      state: A.state(),
+      png: document.getElementById("c").toDataURL("image/png"),
+    };
+    const res = await fetch("report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return (await res.json()).id;
+  }
+
+  function openReport() {
+    if (document.getElementById("bug")) return;
+    A.freeze(true);
+    let at = null;
+    const box = document.createElement("div");
+    box.id = "bug";
+    box.style.cssText = "position:fixed;inset:0;z-index:9;cursor:crosshair";
+    box.innerHTML =
+      '<form style="position:absolute;left:16px;bottom:16px;width:320px;padding:14px;background:#ece9e2;color:#0a0a0b;border-radius:6px;display:grid;gap:10px">' +
+      "<label>Klikni mjesto na ekranu i napiši što ne valja</label>" +
+      '<textarea rows="4" style="font:inherit;width:100%"></textarea>' +
+      '<div style="display:flex;gap:18px"><button type="submit" style="font-weight:600">Spremi prijavu</button><button type="button">Odustani</button></div></form>' +
+      '<i style="position:absolute;width:26px;height:26px;margin:-13px;border:3px solid #ff6a52;border-radius:50%;display:none"></i>';
+    document.body.append(box);
+    const form = box.querySelector("form");
+    const mark = box.querySelector("i");
+    const text = box.querySelector("textarea");
+    const close = () => {
+      box.remove();
+      A.freeze(false);
+    };
+    text.focus();
+    box.addEventListener("pointerdown", (e) => {
+      if (form.contains(e.target)) return;
+      at = A.toBoard(e.clientX, e.clientY);
+      mark.style.cssText += `;display:block;left:${e.clientX}px;top:${e.clientY}px`;
+      e.preventDefault();
+    });
+    box.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Escape") close();
+    });
+    form.querySelector('[type="button"]').onclick = close;
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const id = await send(text.value, at);
+        form.innerHTML = `<div>Prijava je spremljena: <b style="user-select:text">${id}</b></div><button type="button">Natrag u igru</button>`;
+        form.querySelector("button").onclick = close;
+      } catch {
+        form.querySelector("label").textContent = "Prijava nije spremljena. Radi li serve.py?";
+      }
+    };
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "F2") {
+      e.preventDefault();
+      openReport();
+    }
+  });
+
+  root.TADev = {
+    state: () => JSON.stringify(A.state()),
+    load: (json) => A.setState(typeof json === "string" ? JSON.parse(json) : json),
+    report: (comment) => send(comment, null),
+    run: (sec, until) => A.run(sec, until),
+    go: () => A.freeze(false),
+    bot: (skill) => {
+      if (skill === false) return A.auto(null);
+      return new Promise((done) => {
+        const el = document.createElement("script");
+        el.src = "tools/bot.js";
+        el.onload = () => done(A.auto(root.TABot.makeBot(Date.now(), skill)));
+        document.head.append(el);
+      });
+    },
+    time: (sec) => put((s) => (s.time = sec)),
+    give: (kind) => put((s) => s.gifts.push({ k: kind, x: s.paddle.x, y: 15 })),
+    toBreak: () =>
+      put((s) => {
+        s.piece = null;
+        G.startBreak(s);
+      }),
+    // Zid od n redova: svaki drugi pun, ostali s jednom rupom
+    fill: (n) =>
+      put((s) => {
+        for (let r = 0; r < n; r++)
+          for (let c = 0; c < G.W; c++) {
+            const hole = r % 2 === 1 && c === (r * 3) % G.W;
+            const id = 10000 + r * 10 + Math.floor(c / 2);
+            s.grid[r][c] = hole ? null : { k: G.KINDS[(r + Math.floor(c / 2)) % 7], id };
+            if (!hole) s.alive[id] = (s.alive[id] || 0) + 1;
+            s.hot[r] = r % 2 === 0;
+          }
+      }),
+  };
+})(window);
