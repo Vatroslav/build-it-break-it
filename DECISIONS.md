@@ -2,6 +2,15 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-21 - 0.7.0, najviše 22 bloka i 25 sekundi
+Vatra na prijedlog iz njegova zapisa (0.6.1 ispod): "Da, napravi to".
+- **`maxQuota` 30 → 22, `breakTime` 40 → 25.** Cilj: slaganje lakše, razbijanje teže, i da ostatak zida
+  ponekad stvarno dočeka iduću rundu. S 25 s ne bi stigao očistiti 4 od svojih 14 rundi.
+- **Samo zajedno.** Bot (vještina 0,9): prije očisti 73 % rundi i stigne do 24. runde (medijan), sada 51 %
+  i 25. runda. S 25 s, a i dalje 30 blokova, stane na 15. rundi.
+- Slabijem igraču je teže nego prije (bot 0,6: 12. runda umjesto 15.).
+- Runda započeta s više od 22 bloka skrati se pri učitavanju (`upgrade`).
+
 ## 2026-12-21 - 0.6.1, zapis partije stiže dok partija traje
 Vatra: "Pogledaj sad zapise, dosta sam igrao." Zapis je bio prazan jer se slao tek na kraju partije.
 - **Šalje se nakon svake runde i svake pauze.** Ista partija ima više redaka, vrijedi zadnji.
@@ -73,7 +82,7 @@ Vatra: "Igra je fun! Ali Munja i Proboj su prejaki."
   biraš i kamo ćeš ga staviti. (Do 0.6.0 ono što padne nije davalo pojačanje.)
 - **Bez života.** Vatri se životi ne sviđaju. Izgubljena zadnja lopta nosi -100 bodova, bodovi smiju
   ispod nule, a više lopti izgubljenih zaredom je jedna kazna.
-- **Rok je vrijeme (40 s), a kazna je ostatak zida** koji te čeka u idućoj rundi. Sat kreće tek
+- **Rok je vrijeme (40 s, od 0.7.0 25 s), a kazna je ostatak zida** koji te čeka u idućoj rundi. Sat kreće tek
   kad ispucaš loptu.
 - **Kraj je kad blok stane iznad crte** (14. red), ne na vrhu, da ispod uvijek ostane mjesta za loptu.
 - **Miš vuče reket 1:1.** U starom Arkanoidu je Vatri miš bio "nekad brz, nekad spor".

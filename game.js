@@ -15,8 +15,8 @@
   const CFG = {
     firstQuota: 8,
     giftsPerBag: 2, // koliko od svakih sedam blokova nosi pojacanje
-    maxQuota: 30,
-    breakTime: 40,
+    maxQuota: 22, // 88 polja, oko 9 od 14 redova: mora ostati mjesta za ono sto se ne razbije
+    breakTime: 25,
     flipTicks: 150,
     lockDelay: 0.5,
     maxLockResets: 15,
@@ -632,7 +632,14 @@
       for (const row of s.grid) for (const c of row) if (c) c.gift = true;
       s.v = 2;
     }
-    return s.v === 2 ? s : null;
+    if (s.v !== 2) return null;
+    // Runda zapoceta dok je blokova smjelo biti vise: visak se ne slaze.
+    const extra = s.quota - CFG.maxQuota;
+    if (extra > 0 && s.phase === "build") {
+      s.quota = CFG.maxQuota;
+      s.left = Math.max(1, s.left - extra);
+    }
+    return s;
   }
 
   // inp: { acts: ["left","right","cw","ccw","hold","drop"], soft, px, launch }

@@ -136,6 +136,30 @@ test("partija spremljena u staroj verziji se nastavlja", () => {
   assert.equal(G.upgrade({ v: 99 }), null);
 });
 
+test("blokova je najvise 22 po rundi, a zapoceta runda s vise njih se skrati", () => {
+  const s = G.newGame(5);
+  for (let i = 0; i < 20; i++) {
+    s.grid = s.grid.map((r) => r.map(() => null));
+    s.hot = s.hot.map(() => false);
+    s.alive = {};
+    s.left = 1;
+    while (s.phase === "build") G.step(s, { acts: ["drop"] });
+    while (s.phase !== "break") G.step(s, {});
+    for (let r = 0; r < G.H; r++) for (let c = 0; c < G.W; c++) G.destroy(s, [[r, c]], "ball");
+    while (s.phase !== "build") G.step(s, {});
+    assert.equal(s.left, s.quota);
+    assert.ok(s.quota <= 22);
+  }
+  assert.equal(s.quota, 22);
+  const old = JSON.parse(JSON.stringify(s));
+  Object.assign(old, { quota: 30, left: 20 });
+  assert.deepEqual([G.upgrade(old).quota, old.left], [22, 12]);
+  Object.assign(old, { quota: 30, left: 3 });
+  assert.equal(G.upgrade(old).left, 1);
+  Object.assign(old, { quota: 22, left: 22 });
+  assert.equal(G.upgrade(old).left, 22);
+});
+
 test("jedan pritisak je jedan pomak", () => {
   const s = G.newGame(5);
   const x = s.piece.x;
