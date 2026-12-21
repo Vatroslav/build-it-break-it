@@ -1,0 +1,213 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const G = require("../game.js");
+const { play } = require("../tools/bot.js");
+
+const NONE = { acts: [] };
+const run = (s, n, inp = NONE) => {
+  const events = [];
+  for (let i = 0; i < n; i++) {
+    G.step(s, inp);
+    events.push(...s.events);
+  }
+  return events;
+};
+
+// Zid iz teksta: prvi redak je strop (r = 0), isto slovo = isti blok, tocka = prazno.
+function breaking(rows, kinds = {}) {
+  const s = G.newGame(1);
+  s.grid = s.grid.map((r) => r.map(() => null));
+  s.alive = {};
+  s.piece = null;
+  rows.forEach((row, r) =>
+    [...row].forEach((ch, c) => {
+      if (ch === ".") return;
+      const id = ch.charCodeAt(0);
+      s.grid[r][c] = { k: kinds[ch] || "O", id };
+      s.alive[id] = (s.alive[id] || 0) + 1;
+    })
+  );
+  s.hot = s.grid.map((r) => r.every(Boolean));
+  G.startBreak(s);
+  s.events = [];
+  return s;
+}
+
+test("isto sjeme i isti potezi daju istu partiju", () => {
+  const a = play(7, 0.5, { maxRounds: 4 }).s;
+  const b = play(7, 0.5, { maxRounds: 4 }).s;
+  assert.deepEqual(a, b);
+});
+
+test("spremljeno stanje se nastavlja jednako kao da nije prekinuto", () => {
+  const a = G.newGame(3);
+  run(a, 400, { acts: [], soft: true });
+  const b = JSON.parse(JSON.stringify(a));
+  run(a, 900, { acts: ["left"], soft: false });
+  run(b, 900, { acts: ["left"], soft: false });
+  assert.deepEqual(a, b);
+});
+
+test("isti blok ne dolazi dvaput zaredom", () => {
+  for (let seed = 0; seed < 50; seed++) {
+    const s = G.newGame(seed);
+    let prev = s.piece.k;
+    for (let i = 0; i < 7; i++) {
+      G.step(s, { acts: ["drop"] });
+      if (!s.piece) break;
+      assert.notEqual(s.piece.k, prev);
+      prev = s.piece.k;
+    }
+  }
+});
+
+test("jedan pritisak je jedan pomak", () => {
+  const s = G.newGame(5);
+  const x = s.piece.x;
+  G.step(s, { acts: ["left"] });
+  run(s, 20);
+  assert.equal(s.piece.x, x - 1);
+});
+
+test("zamjena bloka radi jednom po bloku i ne ostavlja trag na ploci", () => {
+  const s = G.newGame(5);
+  const first = s.piece.k;
+  G.step(s, { acts: ["hold"] });
+  const second = s.piece.k;
+  G.step(s, { acts: ["hold"] });
+  assert.equal(s.hold, first);
+  assert.equal(s.piece.k, second);
+  assert.equal(G.countBricks(s), 0);
+});
+
+test("pun red ostaje na ploci i postane zican", () => {
+  const s = G.newGame(1);
+  for (let c = 0; c < 10; c++) if (c < 3 || c > 6) s.grid[0][c] = { k: "O", id: 900 + c };
+  for (let c = 0; c < 10; c++) if (c < 3 || c > 6) s.alive[900 + c] = 1;
+  s.piece = { k: "I", rot: 0, x: 4, y: 10 };
+  G.step(s, { acts: ["drop"] });
+  assert.equal(s.hot[0], true);
+  assert.equal(G.countBricks(s), 10);
+  assert.ok(s.events.some((e) => e.type === "hot"));
+});
+
+test("pogodak u zicani red rusi cijeli red i sve sto je o njemu visjelo", () => {
+  const s = breaking(["AAAABBBBCC", "D.........", "DDD......."]);
+  G.destroy(s, [[0, 9]], "ball");
+  assert.equal(G.countBricks(s), 0);
+  const fall = s.events.find((e) => e.type === "fall");
+  assert.equal(fall.cells.length, 4);
+});
+
+test("nakon svakog razbijanja sve preostalo visi o stropu", () => {
+  play(11, 0.5, {
+    maxRounds: 8,
+    each: (s) => {
+      if (s.events.some((e) => e.type === "break")) assert.equal(G.loose(s).length, 0);
+    },
+  });
+});
+
+test("dar pada samo kad lopta razbije cijeli blok, jedan po bloku", () => {
+  const s = breaking(["AA........", "AA........"], { A: "T" });
+  G.destroy(s, [[1, 0]], "ball");
+  G.destroy(s, [[1, 1]], "ball");
+  G.destroy(s, [[0, 1]], "ball");
+  assert.equal(s.gifts.length, 0);
+  G.destroy(s, [[0, 0]], "ball");
+  assert.equal(s.gifts.length, 1);
+  assert.equal(s.gifts[0].k, "T");
+});
+
+test("tri lopte iz jedne: tocno tri, svaka na svojem putu", () => {
+  const s = breaking(["AAAA......"]);
+  run(s, 1, { acts: [], launch: true });
+  run(s, 30);
+  s.gifts = [{ k: "T", x: s.paddle.x, y: G.CFG.paddleY + 0.2 }];
+  run(s, 1);
+  assert.equal(s.balls.length, 3);
+  run(s, 20);
+  const xs = s.balls.map((b) => b.x.toFixed(3));
+  assert.equal(new Set(xs).size, 3);
+});
+
+test("kad sve lopte padnu u istom trenutku dolazi tocno jedna nova i kazna je jedna", () => {
+  const s = breaking(["AAAA......"]);
+  s.started = true;
+  const falling = { y: G.H + 0.59, vx: 0, vy: 1, sp: 1, stuck: false, off: 0 };
+  s.balls = [1, 2, 3].map((x) => ({ ...falling, x }));
+  const ev = run(s, 1);
+  assert.equal(ev.filter((e) => e.type === "lost").length, 1);
+  assert.equal(s.balls.length, 1);
+  assert.equal(s.balls[0].stuck, true);
+  assert.equal(s.score, G.CFG.pts.lost);
+});
+
+test("sat ne tece prije prvog ispucavanja", () => {
+  const s = breaking(["AAAA......"]);
+  run(s, 600);
+  assert.equal(s.time, G.CFG.breakTime);
+  run(s, 1, { acts: [], launch: true });
+  run(s, 120);
+  assert.ok(s.time < G.CFG.breakTime);
+});
+
+test("ociscena ploca prekida rundu i sljedeca trazi dva bloka vise", () => {
+  const s = breaking(["A........."]);
+  G.destroy(s, [[0, 0]], "ball");
+  const ev = run(s, 1);
+  assert.ok(ev.some((e) => e.type === "roundEnd" && e.clean));
+  run(s, G.CFG.flipTicks + 1);
+  assert.equal(s.phase, "build");
+  assert.equal(s.quota, G.CFG.firstQuota + 2);
+});
+
+test("lopta se u cijelim partijama ne zaglavi, ne izade kroz zid i ne ude u blok", () => {
+  for (const seed of [21, 22, 23]) {
+    let quiet = 0;
+    play(seed, 0.6, {
+      maxRounds: 8,
+      each: (s) => {
+        if (s.phase !== "break") return void (quiet = 0);
+        quiet++;
+        if (s.events.some((e) => ["paddle", "launch", "lost"].includes(e.type))) quiet = 0;
+        assert.ok(quiet < 120 * 15, "15 s bez dodira reketa");
+        for (const b of s.balls) {
+          assert.ok(b.x >= 0.2 && b.x <= G.W - 0.2 && b.y >= 0.2);
+          assert.ok(Number.isFinite(b.vx) && Math.abs(Math.hypot(b.vx, b.vy) - 1) < 0.02);
+          const cell = s.grid[Math.min(G.H - 1, Math.floor(b.y))][Math.floor(b.x)];
+          assert.equal(cell, null);
+        }
+      },
+    });
+  }
+});
+
+test("blok iznad crte zavrsava partiju", () => {
+  const s = G.newGame(1);
+  for (let r = 0; r < G.LIMIT; r++) {
+    s.grid[r][4] = { k: "O", id: 500 + r };
+    s.alive[500 + r] = 1;
+  }
+  G.step(s, { acts: ["drop"] });
+  assert.equal(s.phase, "over");
+});
+
+test("prijevodi: hrvatski i engleski imaju iste kljuceve", () => {
+  const window = {};
+  new Function("window", fs.readFileSync(path.join(__dirname, "../strings.js"), "utf8"))(window);
+  const { hr, en } = window.TAStrings;
+  assert.deepEqual(Object.keys(hr).sort(), Object.keys(en).sort());
+  assert.deepEqual(Object.keys(hr.gifts).sort(), Object.keys(en.gifts).sort());
+});
+
+test("dev alati se ne ucitavaju iz stranice nego samo na lokalnom serveru", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  assert.ok(!html.includes("dev.js"));
+  const app = fs.readFileSync(path.join(__dirname, "../app.js"), "utf8");
+  const at = app.indexOf('"dev.js"');
+  assert.ok(at > 0);
+  assert.ok(app.slice(at - 300, at).includes("LOCAL"));
+});

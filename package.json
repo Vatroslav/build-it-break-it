@@ -1,0 +1,9 @@
+{
+  "name": "tetris-arkanoid",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/",
+    "measure": "node tools/measure.js"
+  }
+}

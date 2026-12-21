@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="hr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tetris + Arkanoid</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#0a0a0b" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+
+    <div id="left" class="side">
+      <button id="hold" class="slot">
+        <span class="label" data-t="hold"></span>
+        <canvas id="holdCanvas"></canvas>
+      </button>
+      <dl id="stats">
+        <div class="big"><dt data-t="score"></dt><dd id="score">0</dd></div>
+        <div><dt data-t="round"></dt><dd id="round">1</dd></div>
+        <div class="best"><dt data-t="best"></dt><dd id="best">0</dd></div>
+      </dl>
+    </div>
+
+    <div id="right" class="side">
+      <div class="slot">
+        <span class="label" data-t="next"></span>
+        <ol id="next"></ol>
+      </div>
+      <button id="pauseBtn" data-title="pause">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4h3v12H6zM11 4h3v12h-3z" /></svg>
+      </button>
+    </div>
+
+    <div id="count" aria-live="off"></div>
+
+    <div id="overlay">
+      <div id="card">
+        <h1 id="ovTitle">Tetris + Arkanoid</h1>
+        <p id="ovLine" hidden></p>
+        <div id="ovButtons">
+          <button id="btnMain" class="main"></button>
+          <button id="btnNew"></button>
+        </div>
+        <div id="help">
+          <ol id="how"></ol>
+          <h2 data-t="giftsTitle"></h2>
+          <ul id="gifts"></ul>
+          <h2 data-t="keysTitle"></h2>
+          <dl id="keys"></dl>
+        </div>
+        <div id="ovFoot">
+          <button id="btnSound"></button>
+          <button id="btnLang"></button>
+          <span id="version"></span>
+        </div>
+      </div>
+    </div>
+
+    <script src="strings.js"></script>
+    <script src="game.js"></script>
+    <script src="audio.js"></script>
+    <script src="art.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

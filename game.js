@@ -1,0 +1,605 @@
+// Pravila igre. Bez DOM-a, bez sata i bez Math.random: isto sjeme i isti potezi daju istu partiju.
+//
+// Koordinate: grid[r][c], r = 0 je baza zida. Baza je pod dok gradis i strop dok razbijas,
+// pa se pri okretanju ploce podaci ne mijenjaju, samo prikaz.
+// U razbijanju je y udaljenost od stropa: celija (r, c) pokriva x od c do c+1, y od r do r+1.
+(function (root) {
+  "use strict";
+
+  const W = 10;
+  const H = 20;
+  const LIMIT = 14; // blok koji se zakljuca u ovom redu ili iznad njega zavrsava partiju
+  const TICK = 1 / 120;
+  const KINDS = ["I", "O", "T", "S", "Z", "L", "J"];
+
+  const CFG = {
+    firstQuota: 8,
+    maxQuota: 30,
+    breakTime: 40,
+    flipTicks: 150,
+    lockDelay: 0.5,
+    maxLockResets: 15,
+    ballBox: 0.24, // pola stranice kvadrata kojim lopta sudara; crta se kao krug polumjera 0.28
+    paddleY: 18.5,
+    paddleW: 2.3,
+    paddleLong: 3.9,
+    maxAngle: (62 * Math.PI) / 180,
+    minVy: 0.3,
+    maxBalls: 9,
+    longTime: 12,
+    pierceTime: 4,
+    stickyCatches: 3,
+    extraTime: 5,
+    zapCount: 4,
+    bombRadius: 2.1,
+    giftSpeed: 5.5,
+    pts: { brick: 10, fall: 20, gift: 50, lost: -100, clean: 500, second: 20 },
+  };
+
+  const SHAPES = {
+    I: [[-1, 0], [0, 0], [1, 0], [2, 0]],
+    J: [[-1, 1], [-1, 0], [0, 0], [1, 0]],
+    L: [[1, 1], [-1, 0], [0, 0], [1, 0]],
+    O: [[0, 0], [1, 0], [0, 1], [1, 1]],
+    S: [[0, 0], [-1, 0], [0, 1], [1, 1]],
+    T: [[0, 0], [-1, 0], [1, 0], [0, 1]],
+    Z: [[0, 0], [-1, 1], [0, 1], [1, 0]],
+  };
+
+  // SRS pomaci: pokusaj i = OFF[from][i] - OFF[to][i]
+  const OFF_JLSTZ = [
+    [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]],
+    [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+    [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]],
+    [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+  ];
+  const OFF_I = [
+    [[0, 0], [-1, 0], [2, 0], [-1, 0], [2, 0]],
+    [[-1, 0], [0, 0], [0, 0], [0, 1], [0, -2]],
+    [[-1, 1], [1, 1], [-2, 1], [1, 0], [-2, 0]],
+    [[0, 1], [0, 1], [0, 1], [0, -1], [0, 2]],
+  ];
+  const OFF_O = [[[0, 0]], [[0, -1]], [[-1, -1]], [[-1, 0]]];
+  const offsets = (k) => (k === "I" ? OFF_I : k === "O" ? OFF_O : OFF_JLSTZ);
+
+  function rand(s) {
+    s.rng = (s.rng + 0x6d2b79f5) >>> 0;
+    let t = s.rng;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  const emit = (s, type, data) => s.events.push(Object.assign({ type }, data));
+
+  // ---------- slaganje ----------
+
+  function shapeCells(kind, rot) {
+    return SHAPES[kind].map(([x, y]) => {
+      for (let i = 0; i < rot; i++) [x, y] = [y, -x];
+      return [x, y];
+    });
+  }
+
+  const pieceCells = (p) => shapeCells(p.k, p.rot).map(([x, y]) => [p.x + x, p.y + y]);
+
+  function fits(s, p) {
+    return pieceCells(p).every(
+      ([x, y]) => x >= 0 && x < W && y >= 0 && (y >= H || s.grid[y][x] === null)
+    );
+  }
+
+  function refill(s) {
+    while (s.queue.length < 6) {
+      // Vrecica od svih sedam: isti blok ne dolazi u nizu, a s njim ni isti dar.
+      const bag = KINDS.slice();
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(rand(s) * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      if (s.queue.length && s.queue[s.queue.length - 1] === bag[0]) bag.push(bag.shift());
+      s.queue.push(...bag);
+    }
+  }
+
+  function place(s, kind) {
+    s.piece = { k: kind, rot: 0, x: 4, y: H - 2 };
+    s.fall = 0;
+    s.lock = 0;
+    s.resets = 0;
+    if (!fits(s, s.piece)) endRun(s);
+  }
+
+  function spawn(s) {
+    refill(s);
+    s.held = false;
+    place(s, s.queue.shift());
+    refill(s);
+  }
+
+  function endRun(s) {
+    s.phase = "over";
+    s.piece = null;
+    emit(s, "over", {});
+  }
+
+  function tryMove(s, dx, dy) {
+    const p = Object.assign({}, s.piece, { x: s.piece.x + dx, y: s.piece.y + dy });
+    if (!fits(s, p)) return false;
+    s.piece = p;
+    return true;
+  }
+
+  function bumpLock(s) {
+    if (s.lock > 0 && s.resets < CFG.maxLockResets) {
+      s.lock = 0;
+      s.resets++;
+    }
+  }
+
+  function rotate(s, dir) {
+    const from = s.piece.rot;
+    const to = (from + dir + 4) % 4;
+    const off = offsets(s.piece.k);
+    for (let i = 0; i < off[0].length; i++) {
+      const p = {
+        k: s.piece.k,
+        rot: to,
+        x: s.piece.x + off[from][i][0] - off[to][i][0],
+        y: s.piece.y + off[from][i][1] - off[to][i][1],
+      };
+      if (fits(s, p)) {
+        s.piece = p;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function ghostY(s) {
+    const p = Object.assign({}, s.piece);
+    while (fits(s, Object.assign({}, p, { y: p.y - 1 }))) p.y--;
+    return p.y;
+  }
+
+  function lockPiece(s, hard) {
+    const id = s.nextId++;
+    const cells = pieceCells(s.piece);
+    const kind = s.piece.k;
+    let tooHigh = false;
+    for (const [x, y] of cells) {
+      if (y >= LIMIT) tooHigh = true;
+      if (y < H) s.grid[y][x] = { k: kind, id };
+    }
+    s.alive[id] = 4;
+    s.piece = null;
+    emit(s, "lock", { cells, kind, hard: !!hard });
+    if (tooHigh) return endRun(s);
+    const hot = [];
+    for (let r = 0; r < H; r++) {
+      if (!s.hot[r] && s.grid[r].every((c) => c !== null)) {
+        s.hot[r] = true;
+        hot.push(r);
+      }
+    }
+    if (hot.length) emit(s, "hot", { rows: hot });
+    s.left--;
+    if (s.left > 0) spawn(s);
+    else {
+      s.phase = "toBreak";
+      s.wait = CFG.flipTicks;
+      emit(s, "flip", { to: "break" });
+    }
+  }
+
+  const gravity = (s) => Math.min(1.1 + 0.28 * (s.round - 1), 9);
+
+  function buildStep(s, inp) {
+    for (const a of inp.acts || []) {
+      if (s.phase !== "build") return;
+      if (a === "left" || a === "right") {
+        if (tryMove(s, a === "left" ? -1 : 1, 0)) {
+          bumpLock(s);
+          emit(s, "move", {});
+        }
+      } else if (a === "cw" || a === "ccw") {
+        if (rotate(s, a === "cw" ? 1 : -1)) {
+          bumpLock(s);
+          emit(s, "rotate", {});
+        }
+      } else if (a === "hold") {
+        if (!s.held) {
+          const swap = s.hold;
+          s.hold = s.piece.k;
+          if (swap) place(s, swap);
+          else spawn(s);
+          s.held = true;
+          emit(s, "hold", {});
+        }
+      } else if (a === "drop") {
+        const from = s.piece.y;
+        s.piece.y = ghostY(s);
+        emit(s, "drop", { cells: pieceCells(s.piece), dist: from - s.piece.y, kind: s.piece.k });
+        lockPiece(s, true);
+      }
+    }
+    if (s.phase !== "build") return;
+    s.fall += TICK * (inp.soft ? Math.max(22, gravity(s)) : gravity(s));
+    while (s.fall >= 1) {
+      s.fall -= 1;
+      if (tryMove(s, 0, -1)) {
+        s.lock = 0;
+      } else {
+        s.fall = 0;
+        break;
+      }
+    }
+    if (!fits(s, Object.assign({}, s.piece, { y: s.piece.y - 1 }))) {
+      s.lock += TICK;
+      if (s.lock >= CFG.lockDelay) lockPiece(s, false);
+    }
+  }
+
+  // ---------- razbijanje ----------
+
+  function startBreak(s) {
+    s.phase = "break";
+    s.time = CFG.breakTime;
+    s.started = false; // sat krece tek s prvim ispucavanjem
+    s.paddle = { x: W / 2, w: CFG.paddleW };
+    s.fx = { long: 0, pierce: 0, sticky: 0, bomb: 0 };
+    s.gifts = [];
+    s.balls = [];
+    s.chain = 0;
+    serve(s);
+  }
+
+  function serve(s) {
+    s.balls = [{ x: s.paddle.x, y: CFG.paddleY - CFG.ballBox, vx: 0, vy: -1, sp: 1, stuck: true, off: 0.35 }];
+  }
+
+  const ballSpeed = (s, b) => Math.min(10 + 0.35 * (s.round - 1), 14) * b.sp;
+
+  function aim(b, off) {
+    const a = Math.max(-1, Math.min(1, off)) * CFG.maxAngle;
+    b.vx = Math.sin(a);
+    b.vy = -Math.cos(a);
+  }
+
+  function keepSteep(b) {
+    if (Math.abs(b.vy) < CFG.minVy) {
+      b.vy = (b.vy < 0 ? -1 : 1) * CFG.minVy;
+      b.vx = Math.sign(b.vx || 1) * Math.sqrt(1 - CFG.minVy * CFG.minVy);
+    }
+  }
+
+  const occupied = (s, r, c) => r >= 0 && r < H && c >= 0 && c < W && s.grid[r][c] !== null;
+
+  function countBricks(s) {
+    let n = 0;
+    for (const row of s.grid) for (const c of row) if (c) n++;
+    return n;
+  }
+
+  const multiplier = (s) => Math.min(1 + Math.floor(s.chain / 5), 5);
+
+  function dropGift(s, kind, r, c) {
+    s.gifts.push({ k: kind, x: c + 0.5, y: r + 0.5 });
+  }
+
+  // Makne zadane celije. Pun (zicani) red pukne cijeli cim mu nestane jedna celija.
+  // Sve sto nakon toga vise ne visi o stropu pada i nosi dvostruke bodove, ali ne i dar.
+  function destroy(s, cells, cause) {
+    const queue = cells.filter(([r, c]) => occupied(s, r, c));
+    if (!queue.length) return;
+    const origin = queue[0];
+    const seen = new Set(queue.map(([r, c]) => r * W + c));
+    const rows = [];
+    for (let i = 0; i < queue.length; i++) {
+      const r = queue[i][0];
+      if (s.hot[r]) {
+        s.hot[r] = false;
+        rows.push(r);
+        for (let c = 0; c < W; c++) {
+          if (occupied(s, r, c) && !seen.has(r * W + c)) {
+            seen.add(r * W + c);
+            queue.push([r, c]);
+          }
+        }
+      }
+    }
+    const broken = [];
+    let gained = 0;
+    for (const [r, c] of queue) {
+      const cell = s.grid[r][c];
+      s.grid[r][c] = null;
+      s.chain++;
+      gained += CFG.pts.brick * multiplier(s);
+      broken.push({ r, c, k: cell.k });
+      if (--s.alive[cell.id] === 0) {
+        delete s.alive[cell.id];
+        dropGift(s, cell.k, r, c);
+      }
+    }
+    if (rows.length) emit(s, "row", { rows, at: origin });
+    emit(s, "break", { cells: broken, cause, at: origin, chain: s.chain });
+
+    const fallen = loose(s);
+    for (const f of fallen) {
+      const cell = s.grid[f.r][f.c];
+      s.grid[f.r][f.c] = null;
+      s.hot[f.r] = false;
+      if (--s.alive[cell.id] === 0) delete s.alive[cell.id];
+      gained += CFG.pts.fall * multiplier(s);
+    }
+    if (fallen.length) emit(s, "fall", { cells: fallen });
+    s.score += gained;
+    s.stats.broken += broken.length;
+    s.stats.fallen += fallen.length;
+    emit(s, "score", { pts: gained, r: origin[0], c: origin[1], mult: multiplier(s) });
+  }
+
+  function loose(s) {
+    const seen = new Set();
+    const queue = [];
+    for (let c = 0; c < W; c++) {
+      if (s.grid[0][c]) {
+        seen.add(c);
+        queue.push([0, c]);
+      }
+    }
+    for (let i = 0; i < queue.length; i++) {
+      const [r, c] = queue[i];
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const key = (r + dr) * W + c + dc;
+        if (occupied(s, r + dr, c + dc) && !seen.has(key)) {
+          seen.add(key);
+          queue.push([r + dr, c + dc]);
+        }
+      }
+    }
+    const out = [];
+    for (let r = 0; r < H; r++)
+      for (let c = 0; c < W; c++)
+        if (s.grid[r][c] && !seen.has(r * W + c)) out.push({ r, c, k: s.grid[r][c].k });
+    return out;
+  }
+
+  function hit(s, r, c) {
+    if (s.fx.bomb > 0) {
+      s.fx.bomb--;
+      const cells = [[r, c]];
+      const R = CFG.bombRadius;
+      for (let dr = -2; dr <= 2; dr++)
+        for (let dc = -2; dc <= 2; dc++)
+          if ((dr || dc) && dr * dr + dc * dc <= R * R) cells.push([r + dr, c + dc]);
+      emit(s, "bomb", { r, c });
+      destroy(s, cells, "bomb");
+    } else destroy(s, [[r, c]], "ball");
+  }
+
+  // Lopta se mice os po os, pa spojevi izmedu susjednih blokova ne mogu izmisliti lazni kut.
+  function moveAxis(s, b, axis, d) {
+    const Q = CFG.ballBox;
+    b[axis] += d;
+    const lo = (v) => Math.floor(v - Q + 1e-9);
+    const hi = (v) => Math.floor(v + Q - 1e-9);
+    const cells = [];
+    for (let r = lo(b.y); r <= hi(b.y); r++)
+      for (let c = lo(b.x); c <= hi(b.x); c++) if (occupied(s, r, c)) cells.push([r, c]);
+    if (!cells.length) return;
+    if (s.fx.pierce > 0) {
+      for (const [r, c] of cells) if (occupied(s, r, c)) hit(s, r, c);
+      return;
+    }
+    const dist = ([r, c]) => (axis === "x" ? Math.abs(r + 0.5 - b.y) : Math.abs(c + 0.5 - b.x));
+    cells.sort((a, z) => dist(a) - dist(z));
+    const [r, c] = cells[0];
+    const edge = axis === "x" ? c : r;
+    b[axis] = d > 0 ? edge - Q : edge + 1 + Q;
+    if (axis === "x") b.vx = -b.vx;
+    else b.vy = -b.vy;
+    hit(s, r, c);
+  }
+
+  function moveBall(s, b) {
+    const Q = CFG.ballBox;
+    const step = ballSpeed(s, b) * TICK;
+    const prevY = b.y;
+    moveAxis(s, b, "x", b.vx * step);
+    if (b.x < Q || b.x > W - Q) {
+      b.x = Math.max(Q, Math.min(W - Q, b.x));
+      b.vx = b.x < W / 2 ? Math.abs(b.vx) : -Math.abs(b.vx);
+      emit(s, "wall", { x: b.x, y: b.y });
+    }
+    moveAxis(s, b, "y", b.vy * step);
+    if (b.y < Q) {
+      b.y = Q;
+      b.vy = Math.abs(b.vy);
+      emit(s, "wall", { x: b.x, y: b.y });
+    }
+    const p = s.paddle;
+    const top = CFG.paddleY;
+    if (b.vy > 0 && prevY + Q <= top + 1e-6 && b.y + Q >= top && Math.abs(b.x - p.x) <= p.w / 2 + Q) {
+      b.y = top - Q;
+      const off = (b.x - p.x) / (p.w / 2);
+      aim(b, off);
+      b.sp = Math.min(b.sp * 1.02, 1.45);
+      s.chain = 0;
+      if (s.fx.sticky > 0) {
+        s.fx.sticky--;
+        b.stuck = true;
+        b.off = Math.max(-1, Math.min(1, off));
+      }
+      emit(s, "paddle", { x: b.x, off });
+    }
+    keepSteep(b);
+  }
+
+  function takeGift(s, g) {
+    s.score += CFG.pts.gift;
+    s.stats.gifts++;
+    emit(s, "gift", { kind: g.k, x: g.x });
+    if (g.k === "I") s.fx.pierce = CFG.pierceTime;
+    if (g.k === "O") s.fx.bomb++;
+    if (g.k === "L") s.fx.long = CFG.longTime;
+    if (g.k === "S") s.fx.sticky += CFG.stickyCatches;
+    if (g.k === "J") s.time += CFG.extraTime;
+    if (g.k === "T") {
+      const src = s.balls[0];
+      for (const da of [-0.4, 0.4]) {
+        if (!src || s.balls.length >= CFG.maxBalls) break;
+        const up = src.stuck ? { vx: 0, vy: -1 } : src;
+        const nb = { x: src.x, y: src.y, sp: src.sp, stuck: false, off: 0, vx: 0, vy: 0 };
+        nb.vx = up.vx * Math.cos(da) - up.vy * Math.sin(da);
+        nb.vy = up.vx * Math.sin(da) + up.vy * Math.cos(da);
+        keepSteep(nb);
+        s.balls.push(nb);
+      }
+    }
+    if (g.k === "Z") {
+      const cells = [];
+      for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (s.grid[r][c]) cells.push([r, c]);
+      const picked = [];
+      while (picked.length < CFG.zapCount && cells.length)
+        picked.push(cells.splice(Math.floor(rand(s) * cells.length), 1)[0]);
+      if (picked.length) {
+        emit(s, "zap", { x: g.x, cells: picked });
+        destroy(s, picked, "zap");
+      }
+    }
+  }
+
+  function breakStep(s, inp) {
+    const p = s.paddle;
+    const wantW = s.fx.long > 0 ? CFG.paddleLong : CFG.paddleW;
+    p.w += Math.max(-0.08, Math.min(0.08, wantW - p.w));
+    if (inp.px !== null && inp.px !== undefined) p.x = inp.px;
+    p.x = Math.max(p.w / 2, Math.min(W - p.w / 2, p.x));
+
+    if (inp.launch) {
+      for (const b of s.balls) {
+        if (b.stuck) {
+          b.stuck = false;
+          aim(b, b.off);
+          s.started = true;
+          emit(s, "launch", { x: b.x });
+        }
+      }
+    }
+    for (const b of s.balls.slice()) {
+      if (b.stuck) {
+        b.x = Math.max(CFG.ballBox, Math.min(W - CFG.ballBox, p.x + (b.off * p.w) / 2));
+        b.y = CFG.paddleY - CFG.ballBox;
+      } else moveBall(s, b);
+    }
+    for (const g of s.gifts) g.y += CFG.giftSpeed * TICK;
+    const caught = s.gifts.filter(
+      (g) => Math.abs(g.y - CFG.paddleY - 0.2) < 0.5 && Math.abs(g.x - p.x) <= p.w / 2 + 0.4
+    );
+    s.gifts = s.gifts.filter((g) => !caught.includes(g) && g.y < H + 1);
+    for (const g of caught) takeGift(s, g);
+
+    if (s.started) {
+      for (const k of ["long", "pierce"]) s.fx[k] = Math.max(0, s.fx[k] - TICK);
+      s.time = Math.max(0, s.time - TICK);
+    }
+
+    s.balls = s.balls.filter((b) => b.y < H + 0.6);
+    const clean = countBricks(s) === 0;
+    if (clean || s.time <= 0) return endBreak(s, clean);
+    if (!s.balls.length) {
+      s.score += CFG.pts.lost;
+      s.chain = 0;
+      s.fx = { long: 0, pierce: 0, sticky: 0, bomb: 0 };
+      s.stats.lost++;
+      emit(s, "lost", { pts: CFG.pts.lost });
+      serve(s);
+    }
+  }
+
+  function endBreak(s, clean) {
+    s.clean = clean;
+    let bonus = 0;
+    if (clean) {
+      bonus = CFG.pts.clean + Math.floor(s.time) * CFG.pts.second;
+      s.score += bonus;
+      s.stats.clean++;
+    }
+    s.balls = [];
+    s.gifts = [];
+    s.phase = "toBuild";
+    s.wait = CFG.flipTicks;
+    emit(s, "roundEnd", { clean, bonus, rest: countBricks(s) });
+    emit(s, "flip", { to: "build" });
+  }
+
+  function startBuild(s) {
+    s.round++;
+    s.quota = Math.min(s.quota + (s.clean ? 2 : 1), CFG.maxQuota);
+    s.left = s.quota;
+    s.phase = "build";
+    spawn(s);
+  }
+
+  // ---------- partija ----------
+
+  function newGame(seed) {
+    const s = {
+      v: 1,
+      seed: seed >>> 0,
+      rng: seed >>> 0,
+      tick: 0,
+      phase: "build",
+      wait: 0,
+      round: 1,
+      quota: CFG.firstQuota,
+      left: CFG.firstQuota,
+      clean: false,
+      score: 0,
+      stats: { broken: 0, fallen: 0, gifts: 0, lost: 0, clean: 0 },
+      grid: Array.from({ length: H }, () => Array(W).fill(null)),
+      hot: Array(H).fill(false),
+      alive: {},
+      nextId: 1,
+      queue: [],
+      hold: null,
+      held: false,
+      piece: null,
+      fall: 0,
+      lock: 0,
+      resets: 0,
+      time: 0,
+      started: false,
+      paddle: { x: W / 2, w: CFG.paddleW },
+      fx: { long: 0, pierce: 0, sticky: 0, bomb: 0 },
+      balls: [],
+      gifts: [],
+      chain: 0,
+      events: [],
+    };
+    spawn(s);
+    return s;
+  }
+
+  // inp: { acts: ["left","right","cw","ccw","hold","drop"], soft, px, launch }
+  function step(s, inp) {
+    s.events = [];
+    if (s.phase === "over") return s;
+    s.tick++;
+    if (s.phase === "build") buildStep(s, inp);
+    else if (s.phase === "break") breakStep(s, inp);
+    else if (--s.wait <= 0) {
+      if (s.phase === "toBreak") startBreak(s);
+      else startBuild(s);
+    }
+    return s;
+  }
+
+  const api = {
+    W, H, LIMIT, TICK, KINDS, CFG,
+    newGame, step, shapeCells, pieceCells, ghostY, fits, countBricks, loose, destroy, multiplier, gravity, startBreak,
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.TAGame = api;
+})(typeof window !== "undefined" ? window : globalThis);
