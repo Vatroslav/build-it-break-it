@@ -9,8 +9,9 @@
   const G = root.TAGame;
 
   // ---------- zapis partija ----------
-  // Zavrsena ili prekinuta partija ide u runs/partije.jsonl (serve.py). Partije koje je dirao bot
-  // ili konzola se ne salju. Dok server ne potvrdi primitak, zapis ceka u pregledniku.
+  // Partija ide u runs/partije.jsonl (serve.py) nakon svake runde i pauze, ne tek na kraju; ista partija
+  // tako ima vise redaka, a vrijedi zadnji. Partije koje je dirao bot ili konzola se ne salju.
+  // Dok server ne potvrdi primitak, zapis ceka u pregledniku.
 
   const box = {
     get: (key, def) => JSON.parse(localStorage.getItem("ta:" + key) || "null") || def,
@@ -20,30 +21,48 @@
   let touched = false;
   let botOn = false;
   let sending = false;
+  let sentTick = -1;
 
   async function flush() {
     const waiting = box.get("unsent", []);
     if (!waiting.length || sending) return;
     sending = true;
+    let ok = false;
     try {
       const res = await fetch("run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(waiting),
+        keepalive: JSON.stringify(waiting).length < 60000, // da slanje prezivi zatvaranje stranice
       });
-      if (res.ok) box.set("unsent", box.get("unsent", []).slice(waiting.length));
+      ok = res.ok;
     } catch {
       // server ne radi: salje se iduci put
     }
     sending = false;
+    if (!ok) return;
+    // Dok je slanje trajalo, mogao je stici noviji zapis iste partije: on ostaje u redu.
+    const sent = (r) => waiting.some((w) => w.seed === r.seed && w.tick === r.tick && w.end === r.end);
+    box.set("unsent", box.get("unsent", []).filter((r) => !sent(r)));
+    flush();
+  }
+
+  function post(end) {
+    if (log.dev || !log.rounds.length || (!end && log.tick === sentTick)) return;
+    sentTick = log.tick;
+    const now = Object.assign({}, log, { end, date: new Date().toISOString() });
+    box.set("unsent", box.get("unsent", []).filter((r) => r.seed !== now.seed).concat(now));
+    flush();
+  }
+
+  function save() {
+    if (!log) return;
+    box.set("log", log);
+    post(null);
   }
 
   function close(end) {
-    if (!log.dev && log.rounds.length) {
-      const done = Object.assign(log, { end, date: new Date().toISOString() });
-      box.set("unsent", box.get("unsent", []).concat(done));
-      flush();
-    }
+    post(end);
     log = null;
     box.set("log", null);
   }
@@ -62,7 +81,8 @@
   statsJs.src = "stats.js";
   statsJs.onload = () => {
     A.hooks.step = watch;
-    A.hooks.save = () => log && box.set("log", log);
+    A.hooks.save = save;
+    save();
     flush();
   };
   document.head.append(statsJs);

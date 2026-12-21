@@ -21,7 +21,15 @@ function botRuns(n) {
 const file = path.join(__dirname, "../runs/partije.jsonl");
 let logs;
 if (arg === "bot") logs = botRuns(Number(process.argv[3] || 20));
-else if (fs.existsSync(file)) logs = fs.readFileSync(file, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+else if (fs.existsSync(file)) {
+  // ista partija se salje vise puta dok traje: vrijedi zadnji zapis
+  const bySeed = new Map();
+  for (const line of fs.readFileSync(file, "utf8").trim().split("\n")) {
+    const l = JSON.parse(line);
+    bySeed.set(l.seed, l);
+  }
+  logs = [...bySeed.values()];
+}
 else {
   console.log("Jos nema nijedne partije (runs/partije.jsonl).");
   process.exit();
@@ -32,11 +40,14 @@ const mine = logs.filter((l) => wanted(l.version));
 const whole = mine.filter((l) => l.end === "kraj" && !l.partial);
 const rounds = mine.flatMap((l) => l.rounds.filter((r) => r.rest !== undefined));
 console.log(`partija ${mine.length}, od pocetka do kraja ${whole.length}, rundi ${rounds.length}`);
-for (const l of whole)
-  console.log(`  ${l.date || ""} v${l.version}: runda ${l.rounds.length}, ${(l.tick / 7200).toFixed(1)} min, ${l.score} bodova`);
+for (const l of mine)
+  console.log(
+    `  ${l.date || ""} v${l.version}: runda ${l.rounds.length}, ${(l.tick / 7200).toFixed(1)} min, ${l.score} bodova` +
+      (l.end === "kraj" ? "" : `, ${l.end || "jos traje"}`) + (l.partial ? ", bez pocetka" : "")
+  );
 if (rounds.length)
   console.log(
-    `po rundi: razbijanje ${(sum(rounds, (r) => r.brk) / rounds.length).toFixed(0)} s, ` +
+    `po rundi: slaganje ${(sum(rounds, (r) => r.build) / rounds.length).toFixed(0)} s, razbijanje ${(sum(rounds, (r) => r.brk) / rounds.length).toFixed(0)} s, ` +
       `ocisceno ${((100 * rounds.filter((r) => r.clean).length) / rounds.length).toFixed(0)} %, ` +
       `ostane ${(sum(rounds, (r) => r.rest) / rounds.length).toFixed(1)}, ` +
       `izgubljenih lopti ${(sum(rounds, (r) => r.lost) / rounds.length).toFixed(2)}`

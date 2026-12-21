@@ -2,6 +2,16 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-21 - 0.6.1, zapis partije stiže dok partija traje
+Vatra: "Pogledaj sad zapise, dosta sam igrao." Zapis je bio prazan jer se slao tek na kraju partije.
+- **Šalje se nakon svake runde i svake pauze.** Ista partija ima više redaka, vrijedi zadnji.
+- **Prvi podaci o Vatrinom igranju** (jedna partija od 0.4.0 do 0.6.0, 14 rundi, još traje): zid očišćen
+  u 14 od 14 rundi, prosječno za 22 s od 40. Botovih 54-60 % za njega ne vrijedi. Slaganje traje 33 s.
+- **Puna su mu bila 84 od 115 mogućih redova.** Fitilj digne cijeli red jednim pogotkom, pa što bolje
+  složi, to lakše razbije. Pravilo da ostatak zida čeka iduću rundu još mu se nije dogodilo.
+- **Od runde 12 zid ima 120 polja, dakle najmanje 12 redova, a crta je na 14.** Zato je Tetris težak.
+- Uhvaćena pojačanja: 1,1 po rundi do 8. runde, 4,8 od 9. runde (0.6.0, ali i gotovo dvostruko veći zid).
+
 ## 2026-12-21 - 0.6.0, pojačanje pada i kad blok padne
 Vatra: "Nekad mi ne padne power up, a očekujem da hoće."
 - **Označeni blok uvijek ispusti pojačanje kad ga više nema**, bilo da ga je lopta razbila ili je pao

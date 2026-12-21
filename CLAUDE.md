@@ -38,7 +38,8 @@ od početka prošle faze.
 2. Zatim test koji na starom kodu pada, pa popravak.
 
 ## Zapis partija
-Svaka završena ili prekinuta partija ide u `runs/partije.jsonl` (ne ide u git); partije koje je dirao
+Partija ide u `runs/partije.jsonl` (ne ide u git) nakon svake runde i pauze, pa ista partija ima više
+redaka, a vrijedi zadnji (`tools/runs.js` to rješava). Partije koje je dirao
 bot ili konzola ne idu. `npm run runs` ispiše tablicu, `node tools/runs.js 0.3.0` samo jednu verziju,
 `node tools/runs.js bot` istu tablicu za bota.
 - Ako je prazan, prvo pogledati u ispisu servera je li Vatra uopće učitao novu verziju.
@@ -51,6 +52,8 @@ vodi igru bez čekanja na ekran i stane na uvjetu, `TADev.go()` je opet pušta. 
 `state()`, `load(json)`, `fill(redova)`, `toBreak()`, `give("T")`, `time(sekunde)`, `report("opis")`.
 
 ## Zamke i pouke
+- Bot igra puno slabije od Vatre (očisti 54-60 % rundi, on 14 od 14). Težinu suditi po njegovu zapisu,
+  bota samo za usporedbu dviju inačica.
 - Vatrina stranica se sama osvježi čim se promijeni verzija u `package.json`: dizati je zadnju, a stara
   pravila za usporedbu vrtjeti u kopiji pod `tmp/`, nikad u ovom folderu.
 - Izmjena oblika stanja: povećati `v` i dopuniti `upgrade` u `game.js`, inače Vatri propadne započeta partija.
