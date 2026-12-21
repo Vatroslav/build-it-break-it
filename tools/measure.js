@@ -1,5 +1,6 @@
 // node tools/measure.js [broj partija] - kako partija raste po rundama za tri razine vjestine
-const { play } = require("./bot.js");
+const { play, tune } = require("./bot.js");
+tune(process.argv.slice(3)); // npr. node tools/measure.js 40 giftsPerBag=3
 const N = Number(process.argv[2] || 40);
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 for (const skill of [0.3, 0.6, 0.9]) {

@@ -170,7 +170,7 @@
     for (let r = 0; r < H; r++) {
       for (let col = 0; col < W; col++) {
         const cell = s.grid[r][col];
-        if (!cell || marked.has(cell.id)) continue;
+        if (!cell || !cell.gift || marked.has(cell.id)) continue;
         marked.add(cell.id);
         g.save();
         g.translate(col + 0.5, rowY(r, up) + 0.5);
@@ -219,6 +219,7 @@
       const mask = (has(x, y + 1) ? 1 : 0) | (has(x + 1, y) ? 2 : 0) | (has(x, y - 1) ? 4 : 0) | (has(x - 1, y) ? 8 : 0);
       g.drawImage(Art.brick(p.k, mask, px), x, rowY(y, true), 1, 1);
     }
+    if (!p.gift) return;
     g.save();
     g.translate(p.x + 0.5, rowY(p.y, true) + 0.5);
     g.scale(0.68, 0.68);
@@ -745,23 +746,26 @@
     const count = $("count");
     count.textContent = breaking ? T().seconds(sec) : s.phase === "build" ? T().blocksLeft(s.left) : "";
     count.classList.toggle("hurry", s.phase === "break" && s.time < 6);
-    const key = [s.queue.join(""), s.hold, s.held, s.round, best, lang, view.cell, view.narrow, s.phase === "build"].join("|");
+    const key = [JSON.stringify([s.queue, s.hold]), s.held, s.round, best, lang, view.cell, view.narrow, s.phase === "build"].join("|");
     if (key === hud.key) return;
     hud.key = key;
     $("round").textContent = s.round;
     $("best").textContent = num(best);
     $("hold").classList.toggle("used", s.held);
     const mini = view.narrow ? 13 : clamp(Math.round(view.cell * 0.62), 14, 24);
-    Art.miniPiece($("holdCanvas"), s.hold, mini, true);
+    Art.miniPiece($("holdCanvas"), s.hold && s.hold.k, mini, s.hold && s.hold.gift);
     const list = $("next");
     list.textContent = "";
-    for (const k of s.queue.slice(0, 4)) {
+    for (const { k, gift } of s.queue.slice(0, 4)) {
       const li = document.createElement("li");
       const cv = document.createElement("canvas");
-      Art.miniPiece(cv, k, mini, true);
-      const name = document.createElement("span");
-      name.textContent = T().gifts[k][0];
-      li.append(cv, name);
+      Art.miniPiece(cv, k, mini, gift);
+      li.append(cv);
+      if (gift) {
+        const name = document.createElement("span");
+        name.textContent = T().gifts[k][0];
+        li.append(name);
+      }
       list.append(li);
     }
   }
@@ -1151,7 +1155,7 @@
   Snd.setMuted(muted);
   layout();
   const saved = store.get("run", null);
-  start(saved && saved.v === 1 && saved.phase !== "over" ? saved : null);
+  start(saved && saved.phase !== "over" ? G.upgrade(saved) : null);
   setMode("start");
   fetch("package.json")
     .then((r) => r.json())

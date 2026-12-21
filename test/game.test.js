@@ -25,7 +25,7 @@ function breaking(rows, kinds = {}) {
     [...row].forEach((ch, c) => {
       if (ch === ".") return;
       const id = ch.charCodeAt(0);
-      s.grid[r][c] = { k: kinds[ch] || "O", id };
+      s.grid[r][c] = { k: kinds[ch] || "O", id, gift: true };
       s.alive[id] = (s.alive[id] || 0) + 1;
     })
   );
@@ -63,6 +63,65 @@ test("isti blok ne dolazi dvaput zaredom", () => {
   }
 });
 
+test("od svakih sedam blokova tocno dva nose pojacanje, a svako pojacanje jednako cesto", () => {
+  const s = G.newGame(9);
+  const blocks = [{ k: s.piece.k, gift: s.piece.gift }, ...s.queue];
+  while (blocks.length < 7 * 70) {
+    s.queue = s.queue.slice(-1);
+    s.grid = s.grid.map((r) => r.map(() => null));
+    s.left = 99;
+    const from = s.queue.length;
+    G.step(s, { acts: ["drop"] });
+    blocks.push(...s.queue.slice(from - 1));
+  }
+  const count = {};
+  for (let i = 0; i + 7 <= blocks.length; i += 7) {
+    const gifted = blocks.slice(i, i + 7).filter((b) => b.gift);
+    assert.equal(gifted.length, G.CFG.giftsPerBag);
+    for (const b of gifted) count[b.k] = (count[b.k] || 0) + 1;
+  }
+  assert.equal(Object.keys(count).length, 7);
+  for (const k of G.KINDS) assert.ok(count[k] >= 14 && count[k] <= 26, k + " " + count[k]);
+});
+
+test("blok bez znaka ne ispusti nista", () => {
+  const s = breaking(["AA........", "AA........"], { A: "T" });
+  for (const row of s.grid) for (const c of row) if (c) c.gift = false;
+  for (const [r, c] of [[1, 0], [1, 1], [0, 1], [0, 0]]) G.destroy(s, [[r, c]], "ball");
+  assert.equal(s.gifts.length, 0);
+});
+
+test("okret i zamjena ne gube znak s bloka", () => {
+  const s = G.newGame(5);
+  s.piece.gift = true;
+  G.step(s, { acts: ["cw", "hold"] });
+  assert.equal(s.hold.gift, true);
+  s.piece.gift = false;
+  G.step(s, { acts: ["drop"] });
+  G.step(s, { acts: ["hold", "cw"] });
+  assert.equal(s.piece.gift, true);
+  G.step(s, { acts: ["drop"] });
+  assert.equal(s.grid.flat().filter((c) => c && c.gift).length, 4);
+});
+
+test("partija spremljena u staroj verziji se nastavlja", () => {
+  const s = G.newGame(5);
+  G.step(s, { acts: ["hold"] });
+  G.step(s, { acts: ["drop"] });
+  const old = JSON.parse(JSON.stringify(s));
+  old.v = 1;
+  old.queue = old.queue.map((b) => b.k);
+  old.hold = old.hold.k;
+  delete old.piece.gift;
+  delete old.giftBag;
+  for (const c of old.grid.flat()) if (c) delete c.gift;
+  const up = G.upgrade(old);
+  assert.ok(up.queue.every((b) => b.gift && G.KINDS.includes(b.k)));
+  for (let i = 0; i < 30 && up.phase === "build"; i++) run(up, 20, { acts: ["left", "drop"] });
+  assert.notEqual(up.phase, "build");
+  assert.equal(G.upgrade({ v: 99 }), null);
+});
+
 test("jedan pritisak je jedan pomak", () => {
   const s = G.newGame(5);
   const x = s.piece.x;
@@ -77,7 +136,7 @@ test("zamjena bloka radi jednom po bloku i ne ostavlja trag na ploci", () => {
   G.step(s, { acts: ["hold"] });
   const second = s.piece.k;
   G.step(s, { acts: ["hold"] });
-  assert.equal(s.hold, first);
+  assert.equal(s.hold.k, first);
   assert.equal(s.piece.k, second);
   assert.equal(G.countBricks(s), 0);
 });

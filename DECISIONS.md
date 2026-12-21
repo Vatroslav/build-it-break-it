@@ -2,6 +2,18 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-21 - 0.4.0, pojačanje samo na dijelu blokova
+Vatra: "Tetris je puno teži od arkanoida. Možda previše powerupova. Nemoj da svaki blok ima powerup."
+Igrao je verziju prije 0.3.0 (stranicu nije osvježio).
+- **Od svakih sedam blokova dva nose pojačanje** (`CFG.giftsPerBag`), ostali su bez znaka. Oblik i dalje
+  određuje koje je to pojačanje. Bot (vještina 0,6) uhvati 0,9 po rundi umjesto 3,9, a cijeli zid
+  očisti u 54 % rundi umjesto 75 %.
+- **Nuspojava:** više zida ostane za slaganje (4,8 polja umjesto 1,8), pa Tetris postane malo teži i
+  partija nešto kraća (runda 16,5 umjesto 18,4).
+- **Jača poluga postoji, nije uključena:** 30 s umjesto 40 s za razbijanje spusti čišćenje na 35 %, a
+  partiju na 13,5 rundi. Bez ijednog pojačanja je 48 %.
+- **Stranica se sama osvježi** na novu verziju kad joj se vratiš, ali ne usred igre (samo localhost).
+
 ## 2026-12-21 - 0.3.0, Proboj po redovima i zapis partija
 - **Proboj probija najviše 4 reda, bez vremenskog roka.** Vatra: "Proboj je sad preslab jer te 4s
   prođu prije nego stigne do blokova. Radije neka probija max 4 reda." Redovi se troše zajednički
@@ -30,7 +42,7 @@ Vatra: "Igra je fun! Ali Munja i Proboj su prejaki."
   pa tvoja meta. Izmjenjivanje dviju odvojenih igara dalo bi dvije poznate igre, ne novu.
 - **Pun red ne nestaje, nego dobije fitilj.** Dobro slaganje se tako isplati tek pri razbijanju:
   jedan pogodak digne cijeli red, a sve što je o njemu visjelo padne za dvostruke bodove.
-- **Pojačanje je u bloku.** Blok koji loptom razbiješ do kraja ispusti svoje pojačanje, pa pri slaganju
+- **Pojačanje je u bloku** (od 0.4.0 samo u nekima). Blok koji loptom razbiješ do kraja ispusti svoje pojačanje, pa pri slaganju
   biraš i kamo ćeš ga staviti. Ono što padne ne daje pojačanje; brz put i put po darove se natječu.
 - **Bez života.** Vatri se životi ne sviđaju. Izgubljena zadnja lopta nosi -100 bodova, bodovi smiju
   ispod nule, a više lopti izgubljenih zaredom je jedna kazna.

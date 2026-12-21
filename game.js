@@ -14,6 +14,7 @@
 
   const CFG = {
     firstQuota: 8,
+    giftsPerBag: 2, // koliko od svakih sedam blokova nosi pojacanje
     maxQuota: 30,
     breakTime: 40,
     flipTicks: 150,
@@ -89,21 +90,32 @@
     );
   }
 
+  // Vrecica od svih sedam: isti blok ne dolazi u nizu.
+  function shuffled(s) {
+    const bag = KINDS.slice();
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(rand(s) * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    return bag;
+  }
+
   function refill(s) {
     while (s.queue.length < 6) {
-      // Vrecica od svih sedam: isti blok ne dolazi u nizu, a s njim ni isti dar.
-      const bag = KINDS.slice();
-      for (let i = bag.length - 1; i > 0; i--) {
-        const j = Math.floor(rand(s) * (i + 1));
-        [bag[i], bag[j]] = [bag[j], bag[i]];
+      const bag = shuffled(s);
+      if (s.queue.length && s.queue[s.queue.length - 1].k === bag[0]) bag.push(bag.shift());
+      // Pojacanja idu iz svoje vrecice, pa se kroz partiju svako pojavljuje podjednako cesto.
+      const gifted = new Set();
+      while (gifted.size < CFG.giftsPerBag) {
+        if (!s.giftBag.length) s.giftBag = shuffled(s);
+        gifted.add(s.giftBag.pop());
       }
-      if (s.queue.length && s.queue[s.queue.length - 1] === bag[0]) bag.push(bag.shift());
-      s.queue.push(...bag);
+      s.queue.push(...bag.map((k) => ({ k, gift: gifted.has(k) })));
     }
   }
 
-  function place(s, kind) {
-    s.piece = { k: kind, rot: 0, x: 4, y: H - 2 };
+  function place(s, block) {
+    s.piece = { k: block.k, gift: block.gift, rot: 0, x: 4, y: H - 2 };
     s.fall = 0;
     s.lock = 0;
     s.resets = 0;
@@ -142,12 +154,11 @@
     const to = (from + dir + 4) % 4;
     const off = offsets(s.piece.k);
     for (let i = 0; i < off[0].length; i++) {
-      const p = {
-        k: s.piece.k,
+      const p = Object.assign({}, s.piece, {
         rot: to,
         x: s.piece.x + off[from][i][0] - off[to][i][0],
         y: s.piece.y + off[from][i][1] - off[to][i][1],
-      };
+      });
       if (fits(s, p)) {
         s.piece = p;
         return true;
@@ -166,10 +177,11 @@
     const id = s.nextId++;
     const cells = pieceCells(s.piece);
     const kind = s.piece.k;
+    const gift = !!s.piece.gift;
     let tooHigh = false;
     for (const [x, y] of cells) {
       if (y >= LIMIT) tooHigh = true;
-      if (y < H) s.grid[y][x] = { k: kind, id };
+      if (y < H) s.grid[y][x] = { k: kind, id, gift };
     }
     s.alive[id] = 4;
     s.piece = null;
@@ -210,7 +222,7 @@
       } else if (a === "hold") {
         if (!s.held) {
           const swap = s.hold;
-          s.hold = s.piece.k;
+          s.hold = { k: s.piece.k, gift: s.piece.gift };
           if (swap) place(s, swap);
           else spawn(s);
           s.held = true;
@@ -319,7 +331,7 @@
       broken.push({ r, c, k: cell.k });
       if (--s.alive[cell.id] === 0) {
         delete s.alive[cell.id];
-        dropGift(s, cell.k, r, c);
+        if (cell.gift) dropGift(s, cell.k, r, c);
       }
     }
     if (rows.length) emit(s, "row", { rows, at: origin });
@@ -571,7 +583,7 @@
 
   function newGame(seed) {
     const s = {
-      v: 1,
+      v: 2,
       seed: seed >>> 0,
       rng: seed >>> 0,
       tick: 0,
@@ -588,6 +600,7 @@
       alive: {},
       nextId: 1,
       queue: [],
+      giftBag: [],
       hold: null,
       held: false,
       piece: null,
@@ -607,6 +620,20 @@
     return s;
   }
 
+  // Partija spremljena prije 0.4.0: tada je svaki blok nosio pojacanje.
+  function upgrade(s) {
+    if (s.v === 1) {
+      const block = (k) => ({ k, gift: true });
+      s.queue = s.queue.map(block);
+      s.hold = s.hold && block(s.hold);
+      s.giftBag = [];
+      if (s.piece) s.piece.gift = true;
+      for (const row of s.grid) for (const c of row) if (c) c.gift = true;
+      s.v = 2;
+    }
+    return s.v === 2 ? s : null;
+  }
+
   // inp: { acts: ["left","right","cw","ccw","hold","drop"], soft, px, launch }
   function step(s, inp) {
     s.events = [];
@@ -623,7 +650,7 @@
 
   const api = {
     W, H, LIMIT, TICK, KINDS, CFG,
-    newGame, step, shapeCells, pieceCells, ghostY, fits, countBricks, loose, destroy, multiplier, gravity, startBreak,
+    newGame, step, shapeCells, pieceCells, ghostY, fits, countBricks, loose, destroy, multiplier, gravity, startBreak, upgrade,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.TAGame = api;

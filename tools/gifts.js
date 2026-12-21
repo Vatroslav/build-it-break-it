@@ -2,14 +2,9 @@
 // Kad bot uhvati dar, isti trenutak se odigra dvaput: s darom i bez njega. Razlika je ucinak dara.
 "use strict";
 const G = require("../game.js");
-const { makeBot, play } = require("./bot.js");
+const { makeBot, play, tune } = require("./bot.js");
 const N = Number(process.argv[2] || 40);
-// Ostali argumenti mijenjaju CFG za probu: node tools/gifts.js 40 zapCount=3 pierceRows=3
-for (const arg of process.argv.slice(3)) {
-  const [key, value] = arg.split("=");
-  if (!(key in G.CFG)) console.log("novi kljuc u CFG:", key);
-  G.CFG[key] = Number(value);
-}
+tune(process.argv.slice(3)); // npr. node tools/gifts.js 40 zapCount=3 pierceRows=3
 const WINDOW = 8; // sekundi nakon hvatanja
 const clone = (s) => JSON.parse(JSON.stringify(s));
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);

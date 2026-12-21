@@ -21,8 +21,8 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 | `strings.js` | sav tekst, oba jezika |
 | `dev.js` | dev konzola, prijava buga i slanje zapisa partija, samo na localhostu |
 | `stats.js` | što se o partiji zapisuje |
-| `tools/bot.js`, `tools/measure.js` | bot i mjerenje tempa (`npm run measure`) |
-| `tools/gifts.js` | koliko koje pojačanje sruši; proba drugih brojki: `node tools/gifts.js 40 pierceTime=2` |
+| `tools/bot.js`, `tools/measure.js` | bot i mjerenje tempa (`npm run measure`; proba drugih brojki: `node tools/measure.js 40 giftsPerBag=3`) |
+| `tools/gifts.js` | koliko koje pojačanje sruši; proba drugih brojki: `node tools/gifts.js 40 pierceRows=3` |
 | `tools/replay.js` | ponavljanje prijave buga |
 
 ## Pokretanje i provjera
@@ -41,6 +41,7 @@ od početka prošle faze.
 Svaka završena ili prekinuta partija ide u `runs/partije.jsonl` (ne ide u git); partije koje je dirao
 bot ili konzola ne idu. `npm run runs` ispiše tablicu, `node tools/runs.js 0.3.0` samo jednu verziju,
 `node tools/runs.js bot` istu tablicu za bota.
+- Ako je prazan, prvo pogledati u ispisu servera je li Vatra uopće učitao novu verziju.
 - Prije odgovora o snazi pojačanja ili tempu pogledati ovaj zapis, ne samo bota.
 - Stupac "vise od Jos vremena" je snaga dara. S manje od dvadesetak hvatanja po daru je to šum.
 
@@ -50,6 +51,8 @@ vodi igru bez čekanja na ekran i stane na uvjetu, `TADev.go()` je opet pušta. 
 `state()`, `load(json)`, `fill(redova)`, `toBreak()`, `give("T")`, `time(sekunde)`, `report("opis")`.
 
 ## Zamke i pouke
+- Izmjena oblika stanja: povećati `v` i dopuniti `upgrade` u `game.js`, inače Vatri propadne započeta partija.
+- Usporedbu dviju inačica gledati na zbroju svih rundi. Po jednoj rundi, na 16 partija, razlike su šum.
 - Nakon izmjene `serve.py` treba ponovno pokrenuti server, osvježavanje stranice nije dovoljno.
 - Skriveni preglednik uspori ili zaustavi animaciju, pa čekanje na stanje igre visi. Za provjeru
   koristiti `TADev.run`, ne `setTimeout` ni `requestAnimationFrame`.

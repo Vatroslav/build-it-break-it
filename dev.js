@@ -138,6 +138,14 @@
     };
   }
 
+  // Nova verzija na disku: cim se prozor vrati u prvi plan, stranica se sama osvjezi. Partija je tada
+  // vec spremljena, jer gubitak fokusa uvijek pauzira igru.
+  window.addEventListener("focus", async () => {
+    if (A.mode() === "play" || !A.version()) return;
+    const now = await fetch("package.json").then((r) => r.json()).catch(() => null);
+    if (now && now.version !== A.version() && A.mode() !== "play") location.reload();
+  });
+
   window.addEventListener("keydown", (e) => {
     if (e.code === "F2") {
       e.preventDefault();
@@ -179,7 +187,7 @@
           for (let c = 0; c < G.W; c++) {
             const hole = r % 2 === 1 && c === (r * 3) % G.W;
             const id = 10000 + r * 10 + Math.floor(c / 2);
-            s.grid[r][c] = hole ? null : { k: G.KINDS[(r + Math.floor(c / 2)) % 7], id };
+            s.grid[r][c] = hole ? null : { k: G.KINDS[(r + Math.floor(c / 2)) % 7], id, gift: true };
             if (!hole) s.alive[id] = (s.alive[id] || 0) + 1;
             s.hot[r] = r % 2 === 0;
           }

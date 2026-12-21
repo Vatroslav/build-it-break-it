@@ -103,6 +103,15 @@ function play(seed, skill, opts = {}) {
   return { s, rounds };
 }
 
-if (typeof module !== "undefined") module.exports = { makeBot, play };
+// Argumenti oblika kljuc=broj mijenjaju CFG za probu, npr. giftsPerBag=3
+function tune(args) {
+  for (const arg of args) {
+    const [key, value] = arg.split("=");
+    if (!(key in G.CFG)) throw new Error("nema takve brojke u CFG: " + key);
+    G.CFG[key] = Number(value);
+  }
+}
+
+if (typeof module !== "undefined") module.exports = { makeBot, play, tune };
 else window.TABot = { makeBot, play };
 })();
