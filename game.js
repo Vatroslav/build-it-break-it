@@ -16,6 +16,8 @@
     firstQuota: 8,
     giftsPerBag: 2, // koliko od svakih sedam blokova nosi pojacanje
     maxQuota: 22, // 88 polja, oko 9 od 14 redova: mora ostati mjesta za ono sto se ne razbije
+    maxWall: 112, // ostatak i novi blokovi zajedno, od 140 polja ispod crte; vise od toga ne stane bez puno srece
+    minBlocks: 4, // toliko ih dobijes i kad nisi razbio gotovo nista
     breakTime: 25,
     flipTicks: 150,
     lockDelay: 0.5,
@@ -644,7 +646,8 @@
   function startBuild(s) {
     s.round++;
     s.quota = Math.min(s.quota + (s.clean ? 2 : 1), CFG.maxQuota);
-    s.left = s.quota;
+    // Kvota raste dalje, ali poslije lose runde dobijes samo onoliko blokova koliko ih ima gdje stati.
+    s.left = Math.min(s.quota, Math.max(CFG.minBlocks, Math.floor((CFG.maxWall - countBricks(s)) / 4)));
     s.phase = "build";
     spawn(s);
   }

@@ -2,6 +2,16 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - 0.12.0, manje blokova nakon loše runde
+- **Ostatak zida i novi blokovi zajedno najviše 112 od 140 polja ispod crte** (`CFG.maxWall`), a najmanje 4 bloka.
+  Kvota ispod toga raste dalje, pa se nakon dobre runde vrati puni broj.
+- **Zašto.** Obje partije koje je Vatra odigrao do kraja izgubljene su već na razbijanju: ostalo je 51 polje pa je
+  s 22 bloka trebao stati u 139 od 140, odnosno 41 polje pa u 121. Najpuniji zid koji je preživio imao je 123.
+- **Rizik: partija bi mogla ostati bez kraja.** Bot s ovom granicom izdrži do 40. runde u 77 od 80 partija (prije u 2),
+  ali on blokove spušta odmah pa mu brzina padanja ne smeta. Vatri bi kraj trebala donijeti brzina. Ako ne donese,
+  podići granicu: sa 126 bot opet gubi (do 40. runde stigne 19 od 80), a najgori zid i dalje nije nemoguć.
+- Iz istog zapisa: u 5 od 10 rundi ostalo je samo 1-2 polja. Koliko dugo lovi zadnje polje, zapis ne bilježi.
+
 ## 2026-12-22 - 0.11.0, lopta ubrzava iz runde u rundu
 Vatra: "Tetris nastavlja brzinu iz levela u level. Arkanoid mi se čini da ne. Da lopta uvijek kreće sporo."
 - Imao je pravo: lopta je po rundi dobivala samo 0,35 polja/s, a ubrzanje unutar runde (2 % po odbijanju) brisalo

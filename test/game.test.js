@@ -439,6 +439,25 @@ test("isto ime dogadaja uvijek nosi ista polja", () => {
   for (const type of ["move", "settle", "break", "hot"]) assert.ok(shape[type], type);
 });
 
+test("nakon lose runde dobijes manje blokova, a kvota raste dalje", () => {
+  const next = (rest, quota) => {
+    const rows = [];
+    for (let n = rest; n > 0; n -= 9) rows.push("A".repeat(Math.min(n, 9)).padEnd(10, "."));
+    const s = breaking(rows);
+    s.quota = quota;
+    s.time = 0;
+    run(s, G.CFG.flipTicks + 2);
+    assert.equal(s.phase, "build");
+    assert.equal(G.countBricks(s), rest);
+    return [s.left, s.quota];
+  };
+  assert.deepEqual(next(51, 21), [15, 22]);
+  assert.deepEqual(next(41, 19), [17, 20]);
+  assert.deepEqual(next(24, 21), [22, 22], "malo ostatka ne mijenja nista");
+  assert.deepEqual(next(25, 21), [21, 22]);
+  assert.deepEqual(next(108, 21), [4, 22]);
+});
+
 test("lopta svaku rundu krece brze, do gornje granice, i ne preskoci reket", () => {
   const speed = (round, hits) => {
     const s = breaking(["A........."]);
