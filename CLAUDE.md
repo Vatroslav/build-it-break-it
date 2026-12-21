@@ -51,6 +51,8 @@ vodi igru bez čekanja na ekran i stane na uvjetu, `TADev.go()` je opet pušta. 
 `state()`, `load(json)`, `fill(redova)`, `toBreak()`, `give("T")`, `time(sekunde)`, `report("opis")`.
 
 ## Zamke i pouke
+- Vatrina stranica se sama osvježi čim se promijeni verzija u `package.json`: dizati je zadnju, a stara
+  pravila za usporedbu vrtjeti u kopiji pod `tmp/`, nikad u ovom folderu.
 - Izmjena oblika stanja: povećati `v` i dopuniti `upgrade` u `game.js`, inače Vatri propadne započeta partija.
 - Usporedbu dviju inačica gledati na zbroju svih rundi. Po jednoj rundi, na 16 partija, razlike su šum.
 - Nakon izmjene `serve.py` treba ponovno pokrenuti server, osvježavanje stranice nije dovoljno.

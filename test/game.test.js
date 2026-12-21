@@ -205,18 +205,28 @@ test("Munja pogada samo donji rub zida, nikad red uz strop iznad drugih blokova"
   }
 });
 
-test("Proboj prolazi kroz obicne blokove, ali se odbije od reda s fitiljem", () => {
-  const s = breaking(["AABBCCDDEE", "FFGGHHIIJJ", "....K.....", "....L....."]);
+test("Proboj prolazi kroz cetiri reda i kad svi imaju fitilj, a od petog se odbije", () => {
+  // red uz strop ima rupu, inace bi odbijanje od njega ocistilo plocu i zavrsilo rundu
+  const s = breaking(["AABBCCDD..", "FFGGHHIIJJ", "KKLLMMNNOO", "PPQQRRSSTT", "UUVVWWXXYY"]);
+  assert.ok([1, 2, 3, 4].every((r) => s.hot[r]));
   s.started = true;
-  s.fx.pierce = 4;
-  s.balls = [{ x: 4.5, y: 6, vx: 0, vy: -1, sp: 1, stuck: false, off: 0 }];
-  const events = [];
-  while (s.balls[0].vy < 0) events.push(...run(s, 1));
-  assert.equal(events.filter((e) => e.type === "row").length, 1);
-  assert.equal(s.grid[2][4], null);
-  assert.equal(s.grid[3][4], null);
-  assert.ok(s.grid[1].every((c) => c === null));
+  s.fx.pierce = G.CFG.pierceRows;
+  s.balls = [{ x: 4.5, y: 8, vx: 0, vy: -1, sp: 1, stuck: false, off: 0 }];
+  while (s.balls[0].vy < 0) run(s, 1);
+  assert.equal(s.fx.pierce, 0);
+  assert.deepEqual([1, 2, 3, 4].map((r) => s.grid[r].every((c) => c === null)), [true, true, true, true]);
+  assert.ok(s.balls[0].y < 1.5, "lopta je stigla do zadnjeg reda");
+});
+
+test("Proboj racuna i obicne redove i redove s fitiljem", () => {
+  const s = breaking(["AABBCCDDEE", "....Z.....", "FFGGHHIIJJ", "KK..L.....", "MMNNOOPPQQ", "....R....."]);
+  s.started = true;
+  s.fx.pierce = G.CFG.pierceRows;
+  s.balls = [{ x: 4.5, y: 9, vx: 0, vy: -1, sp: 1, stuck: false, off: 0 }];
+  while (s.balls[0].vy < 0) run(s, 1);
+  assert.equal(s.fx.pierce, 0);
   assert.ok(s.grid[0].every(Boolean));
+  assert.ok(s.balls[0].y > 1.9, "odbila se od petog reda");
 });
 
 test("Proboj ceka koliko god treba i potrosi se nakon cetiri reda", () => {
@@ -234,17 +244,20 @@ test("Proboj ceka koliko god treba i potrosi se nakon cetiri reda", () => {
 
 test("zapis partije se slaze sa stanjem igre", () => {
   const Stats = require("../stats.js");
-  let log = null;
-  const { s } = play(21, 0.6, { maxRounds: 8, each: (st) => Stats.note(log || (log = Stats.make(st, "x")), st, "x") });
-  assert.equal(log.removed, s.stats.broken + s.stats.fallen);
-  assert.equal(log.gifts.length, s.stats.gifts);
-  assert.equal(log.rounds.filter((r) => r.clean).length, s.stats.clean);
-  assert.equal(log.rounds.reduce((a, r) => a + r.lost, 0), s.stats.lost);
-  for (const g of log.gifts) {
-    assert.ok(g.after <= g.wall && g.direct <= g.wall && g.sec <= Stats.WINDOW + 0.02);
-    assert.ok(log.dropped[g.k] > 0);
+  const zap = [];
+  for (const seed of [21, 22, 23, 24]) {
+    let log = null;
+    const { s } = play(seed, 0.6, { maxRounds: 8, each: (st) => Stats.note(log || (log = Stats.make(st, "x")), st, "x") });
+    assert.equal(log.removed, s.stats.broken + s.stats.fallen);
+    assert.equal(log.gifts.length, s.stats.gifts);
+    assert.equal(log.rounds.filter((r) => r.clean).length, s.stats.clean);
+    assert.equal(log.rounds.reduce((a, r) => a + r.lost, 0), s.stats.lost);
+    for (const g of log.gifts) {
+      assert.ok(g.after <= g.wall && g.direct <= g.wall && g.sec <= Stats.WINDOW + 0.02);
+      assert.ok(log.dropped[g.k] > 0);
+    }
+    zap.push(...log.gifts.filter((g) => g.k === "Z"));
   }
-  const zap = log.gifts.filter((g) => g.k === "Z");
   assert.ok(zap.length && zap.every((g) => g.direct >= Math.min(4, g.wall)));
 });
 

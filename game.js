@@ -378,13 +378,12 @@
     return out;
   }
 
-  // Proboj se trosi po redovima. Red u koji je lopta usla ostaje otvoren dok se ne odbije gore ili dolje,
+  // Proboj se trosi po redovima, s fitiljem ili bez njega. Red u koji je lopta usla ostaje otvoren dok se ne odbije gore ili dolje,
   // pa ga ne placa dvaput dok kroz njega prolazi.
   function passes(s, b, r) {
     const rows = b.rows || (b.rows = []);
     if (rows.includes(r)) return true;
-    // Red s fitiljem lopta ne probija nego ga digne i odbije se: inace jedan let do stropa digne sve redove.
-    if (s.fx.pierce <= 0 || s.hot[r]) return false;
+    if (s.fx.pierce <= 0) return false;
     s.fx.pierce--;
     rows.push(r);
     return true;

@@ -2,6 +2,14 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-21 - 0.5.0, Proboj prolazi i kroz fitilj
+Vatra: "Proboj opet ništa ne radi. Trebao bi proći kroz 4 bloka, uključujući 4 reda."
+- **Svaki red se broji isto, s fitiljem ili bez njega.** Red s fitiljem pritom pukne cijeli. Od 0.3.0
+  se lopta od fitilja odbijala, a u dobro složenom zidu fitilj ima gotovo svaki drugi red, pa se Proboj
+  nije ni vidio. To je bio moj strah od prejakog pojačanja, ne nešto što je Vatra tražio.
+- Snaga prema botu (polja srušena u 8 s više nego bez pojačanja, vještina 0,4 / 0,8): Proboj
+  14,6 / 14,8, Bomba 13,9 / 11,1. Najjače je, ali se sad pojavljuje rjeđe (0.4.0).
+
 ## 2026-12-21 - 0.4.0, pojačanje samo na dijelu blokova
 Vatra: "Tetris je puno teži od arkanoida. Možda previše powerupova. Nemoj da svaki blok ima powerup."
 Igrao je verziju prije 0.3.0 (stranicu nije osvježio).
