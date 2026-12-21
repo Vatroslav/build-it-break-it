@@ -9,7 +9,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
   nema za kompom." Dakle bez API troška, bez noćnih i zakazanih poslova.
 - Je li igra zabavna, odlučuje samo Vatra. Dok ne odigra zadnju verziju, ništa se ne dodaje;
   popravljaju se bugovi i ono što je sam prijavio.
-- Bez oglasa, praćenja, računa i mreže. Tekst na hrvatskom i engleskom (`strings.js`).
+- Bez oglasa, računa i mreže. Zapis partija ostaje na Vatrinom PC-u i radi samo na localhostu. Tekst na hrvatskom i engleskom (`strings.js`).
 - Bez slika i zvukova iz AI generatora: sve se crta i svira u kodu.
 
 ## Gdje je što
@@ -19,7 +19,8 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 | `app.js` | crtanje, kontrole, pauza, spremanje |
 | `art.js`, `audio.js` | izgled blokova, zvukovi |
 | `strings.js` | sav tekst, oba jezika |
-| `dev.js` | dev konzola i prijava buga, samo na localhostu |
+| `dev.js` | dev konzola, prijava buga i slanje zapisa partija, samo na localhostu |
+| `stats.js` | što se o partiji zapisuje |
 | `tools/bot.js`, `tools/measure.js` | bot i mjerenje tempa (`npm run measure`) |
 | `tools/gifts.js` | koliko koje pojačanje sruši; proba drugih brojki: `node tools/gifts.js 40 pierceTime=2` |
 | `tools/replay.js` | ponavljanje prijave buga |
@@ -36,12 +37,20 @@ od početka prošle faze.
 1. Prvo ponoviti: `node tools/replay.js reports/<ID>.json`.
 2. Zatim test koji na starom kodu pada, pa popravak.
 
+## Zapis partija
+Svaka završena ili prekinuta partija ide u `runs/partije.jsonl` (ne ide u git); partije koje je dirao
+bot ili konzola ne idu. `npm run runs` ispiše tablicu, `node tools/runs.js 0.3.0` samo jednu verziju,
+`node tools/runs.js bot` istu tablicu za bota.
+- Prije odgovora o snazi pojačanja ili tempu pogledati ovaj zapis, ne samo bota.
+- Stupac "vise od Jos vremena" je snaga dara. S manje od dvadesetak hvatanja po daru je to šum.
+
 ## Dev konzola (localhost)
 `await TADev.bot(0.8)` pušta bota, `TADev.bot(false)` ga gasi. `TADev.run(sekunde, (s, fx) => uvjet)`
 vodi igru bez čekanja na ekran i stane na uvjetu, `TADev.go()` je opet pušta. Ostalo:
 `state()`, `load(json)`, `fill(redova)`, `toBreak()`, `give("T")`, `time(sekunde)`, `report("opis")`.
 
 ## Zamke i pouke
+- Nakon izmjene `serve.py` treba ponovno pokrenuti server, osvježavanje stranice nije dovoljno.
 - Skriveni preglednik uspori ili zaustavi animaciju, pa čekanje na stanje igre visi. Za provjeru
   koristiti `TADev.run`, ne `setTimeout` ni `requestAnimationFrame`.
 - Ćelija mora biti cijeli broj piksela ekrana, inače se unutar bloka vide savovi.

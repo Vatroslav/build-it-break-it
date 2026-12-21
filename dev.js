@@ -8,7 +8,67 @@
   const A = root.TAApp;
   const G = root.TAGame;
 
+  // ---------- zapis partija ----------
+  // Zavrsena ili prekinuta partija ide u runs/partije.jsonl (serve.py). Partije koje je dirao bot
+  // ili konzola se ne salju. Dok server ne potvrdi primitak, zapis ceka u pregledniku.
+
+  const box = {
+    get: (key, def) => JSON.parse(localStorage.getItem("ta:" + key) || "null") || def,
+    set: (key, v) => localStorage.setItem("ta:" + key, JSON.stringify(v)),
+  };
+  let log = box.get("log", null);
+  let touched = false;
+  let botOn = false;
+  let sending = false;
+
+  async function flush() {
+    const waiting = box.get("unsent", []);
+    if (!waiting.length || sending) return;
+    sending = true;
+    try {
+      const res = await fetch("run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(waiting),
+      });
+      if (res.ok) box.set("unsent", box.get("unsent", []).slice(waiting.length));
+    } catch {
+      // server ne radi: salje se iduci put
+    }
+    sending = false;
+  }
+
+  function close(end) {
+    if (!log.dev && log.rounds.length) {
+      const done = Object.assign(log, { end, date: new Date().toISOString() });
+      box.set("unsent", box.get("unsent", []).concat(done));
+      flush();
+    }
+    log = null;
+    box.set("log", null);
+  }
+
+  function watch(s) {
+    if (log && log.seed !== s.seed) close("prekinuta");
+    if (!log && s.phase === "over" && !s.events.length) return; // partija je vec zapisana
+    if (!log) log = root.TAStats.make(s, A.version());
+    if (touched || botOn) log.dev = true;
+    touched = false;
+    root.TAStats.note(log, s, A.version());
+    if (log.end) close(log.end);
+  }
+
+  const statsJs = document.createElement("script");
+  statsJs.src = "stats.js";
+  statsJs.onload = () => {
+    A.hooks.step = watch;
+    A.hooks.save = () => log && box.set("log", log);
+    flush();
+  };
+  document.head.append(statsJs);
+
   function put(change) {
+    touched = true;
     const s = JSON.parse(JSON.stringify(A.state()));
     change(s);
     A.setState(s);
@@ -87,12 +147,17 @@
 
   root.TADev = {
     state: () => JSON.stringify(A.state()),
-    load: (json) => A.setState(typeof json === "string" ? JSON.parse(json) : json),
+    load: (json) => {
+      touched = true;
+      A.setState(typeof json === "string" ? JSON.parse(json) : json);
+    },
+    log: () => log,
     report: (comment) => send(comment, null),
     run: (sec, until) => A.run(sec, until),
     go: () => A.freeze(false),
     bot: (skill) => {
-      if (skill === false) return A.auto(null);
+      botOn = skill !== false;
+      if (!botOn) return A.auto(null);
       return new Promise((done) => {
         const el = document.createElement("script");
         el.src = "tools/bot.js";

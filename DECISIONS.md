@@ -2,6 +2,18 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-21 - 0.3.0, Proboj po redovima i zapis partija
+- **Proboj probija najviše 4 reda, bez vremenskog roka.** Vatra: "Proboj je sad preslab jer te 4s
+  prođu prije nego stigne do blokova. Radije neka probija max 4 reda." Redovi se troše zajednički
+  za sve lopte, a Proboj čeka dok se ne potroši.
+- **Red s fitiljem i dalje zaustavi loptu** i ne troši Proboj. Moj izbor: kad je 4 reda vrijedilo i za
+  fitilje, bot je dobio 15-20 polja više nego bez dara, gotovo kao kad je Proboj bio prejak (18-19).
+  Ovako je 11-16, a Bomba 9-13.
+- **Lokalni zapis partija.** Vatra: "Mislio sam da imaš metrike da možeš iz njih zaključivati koji su
+  powerups prejaki, koji preslabi, itd." Zapisuje se samo na njegovom PC-u.
+- **Mjerilo snage je Još vremena, ne prosjek partije.** Darovi se hvataju kad ima najviše zida, pa bi
+  prema prosjeku i dar koji ništa ne ruši izgledao jak.
+
 ## 2026-12-21 - 0.2.0, nakon prvog igranja
 Vatra: "Igra je fun! Ali Munja i Proboj su prejaki."
 - **Uzrok:** oba su dosezala redove s fitiljem uz strop, pa je padalo i sve ispod njih. Munja je u

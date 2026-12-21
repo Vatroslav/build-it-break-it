@@ -160,6 +160,35 @@ test("Proboj prolazi kroz obicne blokove, ali se odbije od reda s fitiljem", () 
   assert.ok(s.grid[0].every(Boolean));
 });
 
+test("Proboj ceka koliko god treba i potrosi se nakon cetiri reda", () => {
+  const s = breaking(["AA..BBCC..", "AA..BBCC..", "DD..EEFF..", "DD..EEFF..", "GG..HHII..", "GG..HHII.."]);
+  s.started = true;
+  s.balls = [{ x: 5, y: 10, vx: 0, vy: -1, sp: 1, stuck: true, off: 0 }];
+  s.gifts = [{ k: "I", x: s.paddle.x, y: G.CFG.paddleY + 0.2 }];
+  run(s, 10 * 120);
+  assert.equal(s.fx.pierce, 4);
+  s.balls = [{ x: 5, y: 10, vx: 0, vy: -1, sp: 1, stuck: false, off: 0 }];
+  while (s.balls[0].vy < 0) run(s, 1);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((r) => s.grid[r][4] === null && s.grid[r][5] === null), [false, false, true, true, true, true]);
+  assert.equal(s.fx.pierce, 0);
+});
+
+test("zapis partije se slaze sa stanjem igre", () => {
+  const Stats = require("../stats.js");
+  let log = null;
+  const { s } = play(21, 0.6, { maxRounds: 8, each: (st) => Stats.note(log || (log = Stats.make(st, "x")), st, "x") });
+  assert.equal(log.removed, s.stats.broken + s.stats.fallen);
+  assert.equal(log.gifts.length, s.stats.gifts);
+  assert.equal(log.rounds.filter((r) => r.clean).length, s.stats.clean);
+  assert.equal(log.rounds.reduce((a, r) => a + r.lost, 0), s.stats.lost);
+  for (const g of log.gifts) {
+    assert.ok(g.after <= g.wall && g.direct <= g.wall && g.sec <= Stats.WINDOW + 0.02);
+    assert.ok(log.dropped[g.k] > 0);
+  }
+  const zap = log.gifts.filter((g) => g.k === "Z");
+  assert.ok(zap.length && zap.every((g) => g.direct >= Math.min(4, g.wall)));
+});
+
 test("kad sve lopte padnu u istom trenutku dolazi tocno jedna nova i kazna je jedna", () => {
   const s = breaking(["AAAA......"]);
   s.started = true;
@@ -232,7 +261,7 @@ test("prijevodi: hrvatski i engleski imaju iste kljuceve", () => {
 
 test("dev alati se ne ucitavaju iz stranice nego samo na lokalnom serveru", () => {
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
-  assert.ok(!html.includes("dev.js"));
+  assert.ok(!html.includes("dev.js") && !html.includes("stats.js"));
   const app = fs.readFileSync(path.join(__dirname, "../app.js"), "utf8");
   const at = app.indexOf('"dev.js"');
   assert.ok(at > 0);

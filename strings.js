@@ -41,7 +41,7 @@
       ],
       giftsTitle: "Blok koji razbiješ do kraja ispusti pojačanje",
       gifts: {
-        I: ["Proboj", "lopta 4 s prolazi kroz blokove, zaustavi je samo fitilj"],
+        I: ["Proboj", "lopta probije 4 reda blokova, zaustavi je samo fitilj"],
         O: ["Bomba", "sljedeći pogodak raznese okolinu"],
         T: ["Tri lopte", "od jedne lopte nastanu tri"],
         S: ["Ljepljivi reket", "tri puta zadrži loptu"],
@@ -98,7 +98,7 @@
       ],
       giftsTitle: "A block you break completely drops a power-up",
       gifts: {
-        I: ["Pierce", "the ball goes through blocks for 4 s, only a fuse stops it"],
+        I: ["Pierce", "the ball goes through 4 rows of blocks, only a fuse stops it"],
         O: ["Bomb", "the next hit blows up the area"],
         T: ["Three balls", "one ball becomes three"],
         S: ["Sticky paddle", "catches the ball three times"],

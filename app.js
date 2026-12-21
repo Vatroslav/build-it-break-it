@@ -612,7 +612,7 @@
       sparks(e.x, CFG.paddleY, 4, Art.INK, 5);
     }
     if (e.type === "break") {
-      if (e.cause === "ball") Snd.play("brick", e.chain);
+      if (e.cause === "ball" || e.cause === "pierce") Snd.play("brick", e.chain);
       const wide = e.cells.length > 3;
       for (const c of e.cells) {
         const dist = Math.abs(c.c - e.at[1]) + Math.abs(c.r - e.at[0]);
@@ -726,7 +726,7 @@
       const t = fx.trails.get(b) || [];
       if (b.stuck) t.length = 0;
       else t.push([b.x, b.y]);
-      while (t.length > (s.fx.pierce > 0 ? 18 : 9)) t.shift();
+      while (t.length > (s.fx.pierce > 0 ? 9 + 3 * s.fx.pierce : 9)) t.shift();
       fx.trails.set(b, t);
     }
   }
@@ -840,7 +840,11 @@
 
   function save() {
     if (s && s.phase !== "over") store.set("run", Object.assign({}, s, { events: [] }));
+    if (hooks.save) hooks.save();
   }
+
+  // dev.js ovdje prikljuci zapis partija; na objavljenoj stranici ostaje prazno
+  const hooks = { step: null, save: null };
 
   let newBest = false;
 
@@ -911,6 +915,7 @@
     const phase = s.phase;
     const before = s.time;
     G.step(s, used);
+    if (hooks.step) hooks.step(s);
     for (const e of s.events) onEvent(e);
     if (s.phase === "break" && s.time < 5.01 && Math.ceil(before) !== Math.ceil(s.time)) Snd.play("tick");
     if (!clunked && (s.phase === "toBreak" || s.phase === "toBuild") && 1 - s.wait / CFG.flipTicks > 0.7) {
@@ -1108,6 +1113,7 @@
 
   if (LOCAL) {
     window.TAApp = {
+      hooks,
       state: () => s,
       setState: (state) => {
         start(state);

@@ -27,7 +27,7 @@
     minVy: 0.3,
     maxBalls: 9,
     longTime: 12,
-    pierceTime: 4,
+    pierceRows: 4,
     stickyCatches: 3,
     extraTime: 5,
     zapCount: 4,
@@ -285,6 +285,7 @@
 
   function dropGift(s, kind, r, c) {
     s.gifts.push({ k: kind, x: c + 0.5, y: r + 0.5 });
+    emit(s, "giftDrop", { kind });
   }
 
   // Makne zadane celije. Pun (zicani) red pukne cijeli cim mu nestane jedna celija.
@@ -365,7 +366,24 @@
     return out;
   }
 
-  function hit(s, r, c) {
+  // Proboj se trosi po redovima. Red u koji je lopta usla ostaje otvoren dok se ne odbije gore ili dolje,
+  // pa ga ne placa dvaput dok kroz njega prolazi.
+  function passes(s, b, r) {
+    const rows = b.rows || (b.rows = []);
+    if (rows.includes(r)) return true;
+    // Red s fitiljem lopta ne probija nego ga digne i odbije se: inace jedan let do stropa digne sve redove.
+    if (s.fx.pierce <= 0 || s.hot[r]) return false;
+    s.fx.pierce--;
+    rows.push(r);
+    return true;
+  }
+
+  function turn(b, vy) {
+    b.vy = vy;
+    b.rows = [];
+  }
+
+  function hit(s, r, c, cause) {
     if (s.fx.bomb > 0) {
       s.fx.bomb--;
       const cells = [[r, c]];
@@ -375,7 +393,7 @@
           if ((dr || dc) && dr * dr + dc * dc <= R * R) cells.push([r + dr, c + dc]);
       emit(s, "bomb", { r, c });
       destroy(s, cells, "bomb");
-    } else destroy(s, [[r, c]], "ball");
+    } else destroy(s, [[r, c]], cause);
   }
 
   // Lopta se mice os po os, pa spojevi izmedu susjednih blokova ne mogu izmisliti lazni kut.
@@ -388,21 +406,18 @@
     for (let r = lo(b.y); r <= hi(b.y); r++)
       for (let c = lo(b.x); c <= hi(b.x); c++) if (occupied(s, r, c)) cells.push([r, c]);
     if (!cells.length) return;
-    if (s.fx.pierce > 0) {
-      // Proboj staje na redu s fitiljem. Inace jednim prolazom do stropa digne sve redove.
-      const fuse = cells.filter(([r]) => s.hot[r]);
-      for (const cell of cells) if (!fuse.includes(cell) && occupied(s, cell[0], cell[1])) hit(s, cell[0], cell[1]);
-      cells = fuse.filter(([r, c]) => occupied(s, r, c));
-      if (!cells.length) return;
-    }
+    const blocked = cells.filter(([r]) => !passes(s, b, r));
+    for (const cell of cells) if (!blocked.includes(cell) && occupied(s, cell[0], cell[1])) hit(s, cell[0], cell[1], "pierce");
+    cells = blocked.filter(([r, c]) => occupied(s, r, c));
+    if (!cells.length) return;
     const dist = ([r, c]) => (axis === "x" ? Math.abs(r + 0.5 - b.y) : Math.abs(c + 0.5 - b.x));
     cells.sort((a, z) => dist(a) - dist(z));
     const [r, c] = cells[0];
     const edge = axis === "x" ? c : r;
     b[axis] = d > 0 ? edge - Q : edge + 1 + Q;
     if (axis === "x") b.vx = -b.vx;
-    else b.vy = -b.vy;
-    hit(s, r, c);
+    else turn(b, -b.vy);
+    hit(s, r, c, "ball");
   }
 
   function moveBall(s, b) {
@@ -418,7 +433,7 @@
     moveAxis(s, b, "y", b.vy * step);
     if (b.y < Q) {
       b.y = Q;
-      b.vy = Math.abs(b.vy);
+      turn(b, Math.abs(b.vy));
       emit(s, "wall", { x: b.x, y: b.y });
     }
     const p = s.paddle;
@@ -427,6 +442,7 @@
       b.y = top - Q;
       const off = (b.x - p.x) / (p.w / 2);
       aim(b, off);
+      b.rows = [];
       b.sp = Math.min(b.sp * 1.02, 1.45);
       s.chain = 0;
       if (s.fx.sticky > 0) {
@@ -443,7 +459,7 @@
     s.score += CFG.pts.gift;
     s.stats.gifts++;
     emit(s, "gift", { kind: g.k, x: g.x });
-    if (g.k === "I") s.fx.pierce = CFG.pierceTime;
+    if (g.k === "I") s.fx.pierce = CFG.pierceRows;
     if (g.k === "O") s.fx.bomb++;
     if (g.k === "L") s.fx.long = CFG.longTime;
     if (g.k === "S") s.fx.sticky += CFG.stickyCatches;
@@ -510,7 +526,7 @@
     for (const g of caught) takeGift(s, g);
 
     if (s.started) {
-      for (const k of ["long", "pierce"]) s.fx[k] = Math.max(0, s.fx[k] - TICK);
+      s.fx.long = Math.max(0, s.fx.long - TICK);
       s.time = Math.max(0, s.time - TICK);
     }
 

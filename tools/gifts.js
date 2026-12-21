@@ -4,7 +4,7 @@
 const G = require("../game.js");
 const { makeBot, play } = require("./bot.js");
 const N = Number(process.argv[2] || 40);
-// Ostali argumenti mijenjaju CFG za probu: node tools/gifts.js 40 zapCount=3 pierceTime=2
+// Ostali argumenti mijenjaju CFG za probu: node tools/gifts.js 40 zapCount=3 pierceRows=3
 for (const arg of process.argv.slice(3)) {
   const [key, value] = arg.split("=");
   if (!(key in G.CFG)) console.log("novi kljuc u CFG:", key);
