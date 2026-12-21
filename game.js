@@ -34,7 +34,7 @@
     zapCount: 4,
     bombRadius: 2.1,
     giftSpeed: 5.5,
-    pts: { brick: 10, fall: 20, gift: 50, lost: -100, clean: 500, second: 20 },
+    pts: { brick: 10, gift: 50, lost: -100, clean: 500, second: 20 },
   };
 
   const SHAPES = {
@@ -295,7 +295,7 @@
 
   const multiplier = (s) => Math.min(1 + Math.floor(s.chain / 5), 5);
 
-  // Makne jednu celiju. S zadnjom celijom oznacenog bloka pada i dar, bilo da ju je lopta razbila ili je pala.
+  // Makne jednu celiju. S zadnjom celijom oznacenog bloka pada i dar.
   function take(s, r, c) {
     const cell = s.grid[r][c];
     s.grid[r][c] = null;
@@ -335,11 +335,49 @@
       const own = Math.floor(b.y);
       b.y = r < own ? own + CFG.ballBox : own + 1 - CFG.ballBox;
     }
-    emit(s, "shift", { rows });
+  }
+
+  // Sto nije spojeno sa stropom "padne" prema gore: dize se u komadu dok na nesto ne naleti.
+  // Celija iznad odvojene je prazna ili i sama odvojena, pa se svi odvojeni komadi uvijek mogu dici za red.
+  function rise(s) {
+    let free = loose(s);
+    if (!free.length) return false;
+    const fused = new Set(s.grid.filter((_, r) => s.hot[r]).flat());
+    for (; free.length; free = loose(s)) {
+      for (const { r, c } of free) {
+        s.grid[r - 1][c] = s.grid[r][c];
+        s.grid[r][c] = null;
+      }
+    }
+    // Fitilj ide sa svojim redom, a red koji se dizanjem popunio dobije novi, kao i pri slaganju.
+    s.hot = s.grid.map((row) => row.every(Boolean));
+    const fresh = s.hot.map((h, r) => (h && !fused.has(s.grid[r][0]) ? r : -1)).filter((r) => r >= 0);
+    if (fresh.length) emit(s, "hot", { rows: fresh });
+    // Lopta na koju se komad digao ostane ispod njega i krene dolje.
+    for (const b of s.balls) {
+      if (overlaps(s, b) < 0) continue;
+      let r = Math.floor(b.y);
+      do b.y = r++ + 0.5;
+      while (overlaps(s, b) >= 0);
+      turn(b, Math.abs(b.vy));
+    }
+    return true;
+  }
+
+  // Nakon razbijanja: zid se zatvori za redovima koji su pukli, pa se odvojeni komadi dignu.
+  function settle(s, rows) {
+    const was = new Map();
+    s.grid.forEach((row, r) => row.forEach((cell) => cell && was.set(cell, r)));
+    if (rows.length) closeRows(s, rows);
+    if (!rise(s) && !rows.length) return false;
+    const cells = [];
+    s.grid.forEach((row, r) => row.forEach((cell) => cell && was.get(cell) !== r && cells.push([cell, was.get(cell) - r])));
+    emit(s, "settle", { cells, rows: rows.length });
+    return true;
   }
 
   // Makne zadane celije. Pun (zicani) red pukne cijeli cim mu nestane jedna celija, a zid se za njim zatvori.
-  // Sto ni tada ne visi o stropu pada i nosi dvostruke bodove. Vraca true ako su se redovi pomaknuli.
+  // Vraca true ako se ista pomaknulo.
   function destroy(s, cells, cause) {
     const queue = cells.filter(([r, c]) => occupied(s, r, c));
     if (!queue.length) return false;
@@ -370,19 +408,11 @@
     if (rows.length) emit(s, "row", { rows, at: origin });
     emit(s, "break", { cells: broken, cause, at: origin, chain: s.chain });
 
-    if (rows.length) closeRows(s, rows);
-    const fallen = loose(s);
-    for (const f of fallen) {
-      take(s, f.r, f.c);
-      s.hot[f.r] = false;
-      gained += CFG.pts.fall * multiplier(s);
-    }
-    if (fallen.length) emit(s, "fall", { cells: fallen });
+    const moved = settle(s, rows);
     s.score += gained;
     s.stats.broken += broken.length;
-    s.stats.fallen += fallen.length;
     emit(s, "score", { pts: gained, r: origin[0], c: origin[1], mult: multiplier(s) });
-    return rows.length > 0;
+    return moved;
   }
 
   function loose(s) {
@@ -628,7 +658,7 @@
       left: CFG.firstQuota,
       clean: false,
       score: 0,
-      stats: { broken: 0, fallen: 0, gifts: 0, lost: 0, clean: 0 },
+      stats: { broken: 0, gifts: 0, lost: 0, clean: 0 },
       grid: Array.from({ length: H }, () => Array(W).fill(null)),
       hot: Array(H).fill(false),
       alive: {},

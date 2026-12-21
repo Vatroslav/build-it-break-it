@@ -117,11 +117,11 @@
       for (let i = 0; i < 9; i++) noise(0.07, { vol: 0.22, freq: 2600 - i * 180, q: 2, at: i * 0.024 });
       tone(140, 0.4, { type: "sine", vol: 0.5, to: 42 });
     },
-    fall: (n) => {
-      if (!ready("fall", 0.1)) return;
-      noise(0.7, { vol: Math.min(0.12 + n * 0.012, 0.4), freq: 420, to: 90, type: "lowpass" });
-      for (let i = 0; i < Math.min(n, 8); i++)
-        tone(150 - i * 8, 0.1, { type: "sine", vol: 0.16, to: 60, at: 0.28 + i * 0.045 });
+    // odvojeni komad se digne i zalijepi za zid
+    rise: () => {
+      if (!ready("rise", 0.08)) return;
+      tone(130, 0.14, { type: "sine", vol: 0.16, to: 260 });
+      tone(110, 0.09, { type: "sine", vol: 0.24, to: 60, at: 0.13 });
     },
     bomb: () => {
       if (!ready("bomb", 0.05)) return;

@@ -2,10 +2,20 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-21 - 0.9.0, ništa više ne pada
+Vatra: "Trenutno i dalje pada ako ostane neki blok nespojen s ostatkom. Bolje da taj blok 'pada' nazad gore."
+- **Odvojeni komad se digne prema stropu** u cjelini, dok na nešto ne naleti, i ostane ondje. Vrijedi za
+  svako razbijanje, ne samo za red s fitiljem. Zid se zato čisti samo loptom i pojačanjima.
+- **Red koji se tako popuni dobije fitilj**, kao pri slaganju. Odvojeni red s fitiljem svoj fitilj zadrži.
+- **Bodovi za pad su ukinuti** jer pada više nema.
+- Lopta na koju se komad digne ostane ispod njega i krene dolje. U 3 milijuna koraka bota nijednom nije
+  završila u bloku.
+- Botu je težina ostala ista kao u 0.8.0, jer je i tada padalo samo 2 % polja.
+
 ## 2026-12-21 - 0.8.0, zid se zatvori umjesto da padne
 Vatra: "Dosta je lagano" pa "ako utjeram loptu do retka s fitiljem, sve ostalo padne".
 - **Red s fitiljem pukne cijeli, a sve ispod njega ode jedan red prema stropu**, kao kad u Tetrisu
-  nestane red. Pada samo ono što ni nakon pomaka nema oslonca (kod bota 2 % polja, prije 19 %).
+  nestane red. Pada samo ono što ni nakon pomaka nema oslonca (kod bota 2 % polja, prije 19 %; do 0.9.0).
 - **Zašto baš to.** U 0.7.0 mu je igra s rundama postajala lakša: runde 1-6 očistio 3 od 6, runde 7-12 sve,
   prosječno za 10 s. Pad je odnosio samo petinu polja, ali baš raštrkana, koja se inače gađaju jedno po jedno.
 - Botu jak zid bez roka traje 47 s umjesto 24 s. Vrijeme nije dirano (25 s), podešava se po Vatrinim partijama.

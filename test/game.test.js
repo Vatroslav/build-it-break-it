@@ -84,20 +84,6 @@ test("od svakih sedam blokova tocno dva nose pojacanje, a svako pojacanje jednak
   for (const k of G.KINDS) assert.ok(count[k] >= 14 && count[k] <= 26, k + " " + count[k]);
 });
 
-test("dar pada i kad blok sa znakom, cijeli ili samo njegov ostatak, padne", () => {
-  // B visi cijeli o A; C je do pola razbijen pa mu padne ostatak
-  const s = breaking(["A...D.....", "A...C.....", "BB..C.....", "BB..CC...."], { A: "I", B: "O", C: "L", D: "J" });
-  for (const row of s.grid) for (const c of row) if (c && (c.k === "I" || c.k === "J")) c.gift = false;
-  G.destroy(s, [[1, 0]], "ball");
-  assert.deepEqual(s.gifts.map((g) => g.k), ["O"]);
-  G.destroy(s, [[2, 4]], "ball");
-  assert.deepEqual(s.gifts.map((g) => g.k), ["O"], "gornji dio bloka jos visi");
-  G.destroy(s, [[1, 4]], "ball");
-  assert.deepEqual(s.gifts.map((g) => g.k), ["O", "L"]);
-  assert.equal(G.countBricks(s), 2);
-  assert.deepEqual(Object.values(s.alive), [1, 1]);
-});
-
 test("blok bez znaka ne ispusti nista", () => {
   const s = breaking(["AA........", "AA........"], { A: "T" });
   for (const row of s.grid) for (const c of row) if (c) c.gift = false;
@@ -145,7 +131,7 @@ test("blokova je najvise 22 po rundi, a zapoceta runda s vise njih se skrati", (
     s.left = 1;
     while (s.phase === "build") G.step(s, { acts: ["drop"] });
     while (s.phase !== "break") G.step(s, {});
-    for (let r = 0; r < G.H; r++) for (let c = 0; c < G.W; c++) G.destroy(s, [[r, c]], "ball");
+    while (G.countBricks(s)) G.destroy(s, [[0, s.grid[0].findIndex(Boolean)]], "ball"); // uz strop uvijek ima nesto
     while (s.phase !== "build") G.step(s, {});
     assert.equal(s.left, s.quota);
     assert.ok(s.quota <= 22);
@@ -196,7 +182,7 @@ test("red s fitiljem pukne cijeli, a sve ispod njega ode jedan red prema stropu"
   const s = breaking(["AA..AA..AA", "BBBBCCCCDD", "E...F....G", "EE..FF..GG"]);
   G.destroy(s, [[1, 9]], "ball");
   assert.deepEqual(picture(s, 4), ["AA..AA..AA", "E...F....G", "EE..FF..GG", ".........."]);
-  assert.ok(!s.events.some((e) => e.type === "fall"));
+  assert.equal(s.events.filter((e) => e.type === "settle").length, 1);
   assert.equal(s.hot.length, G.H);
   assert.equal(s.grid.length, G.H);
 });
@@ -208,11 +194,38 @@ test("kad puknu dva reda odjednom, zid se zatvori za oba, a fitilj ostane na svo
   assert.deepEqual(s.hot.slice(0, 4), [false, true, false, false]);
 });
 
-test("sto ni nakon pomaka nema oslonca, padne", () => {
+test("odvojeni komad se digne dok na nesto ne naleti, i ostane u komadu", () => {
   const s = breaking(["A.........", "BBBBBCCCCC", "D........E"]);
   G.destroy(s, [[1, 5]], "ball");
-  assert.deepEqual(picture(s, 2), ["A.........", "D........."]);
-  assert.deepEqual(s.events.find((e) => e.type === "fall").cells.map((c) => [c.r, c.c]), [[1, 9]]);
+  assert.deepEqual(picture(s, 3), ["A........E", "D.........", ".........."]);
+  const p = breaking(["AA........", "C.........", "C.........", "DDDD......", "...E......"]);
+  G.destroy(p, [[1, 0], [2, 0]], "zap");
+  assert.deepEqual(picture(p, 4), ["AA........", "DDDD......", "...E......", ".........."]);
+  assert.equal(G.countBricks(p), 7);
+});
+
+test("red koji se dizanjem popuni dobije fitilj", () => {
+  const s = breaking(["AAAAA.....", "....DCCCCC"]);
+  G.destroy(s, [[1, 4]], "ball");
+  assert.deepEqual(picture(s, 2), ["AAAAACCCCC", ".........."]);
+  assert.equal(s.hot[0], true);
+  assert.deepEqual(s.events.find((e) => e.type === "hot").rows, [0]);
+});
+
+test("odvojen red s fitiljem zadrzi fitilj i ne javlja ga kao novi", () => {
+  const s = breaking(["A.........", "B.........", "CCCCCDDDDD"]);
+  G.destroy(s, [[1, 0]], "ball");
+  assert.deepEqual(picture(s, 2), ["A.........", "CCCCCDDDDD"]);
+  assert.deepEqual(s.hot.slice(0, 3), [false, true, false]);
+  assert.ok(!s.events.some((e) => e.type === "hot"));
+});
+
+test("lopta na koju se komad digne ostane ispod njega i krene dolje", () => {
+  const s = breaking(["AAAAAAAAA.", "B.........", "B.........", "BCCCCCCCC."]);
+  s.balls = [{ x: 5.5, y: 1.5, vx: 0, vy: -1, sp: 1, stuck: false, off: 0 }];
+  G.destroy(s, [[1, 0], [2, 0]], "zap");
+  assert.deepEqual(picture(s, 3), ["AAAAAAAAA.", "BCCCCCCCC.", ".........."]);
+  assert.deepEqual([s.balls[0].y, s.balls[0].vy], [2.5, 1]);
 });
 
 test("loptu u supljini zid ponese sa sobom, pa ne zavrsi u bloku", () => {
@@ -316,7 +329,7 @@ test("zapis partije se slaze sa stanjem igre", () => {
   for (const seed of [21, 22, 23, 24]) {
     let log = null;
     const { s } = play(seed, 0.6, { maxRounds: 8, each: (st) => Stats.note(log || (log = Stats.make(st, "x")), st, "x") });
-    assert.equal(log.removed, s.stats.broken + s.stats.fallen);
+    assert.equal(log.removed, s.stats.broken);
     assert.equal(log.gifts.length, s.stats.gifts);
     assert.equal(log.rounds.filter((r) => r.clean).length, s.stats.clean);
     assert.equal(log.rounds.reduce((a, r) => a + r.lost, 0), s.stats.lost);
@@ -407,4 +420,21 @@ test("dev alati se ne ucitavaju iz stranice nego samo na lokalnom serveru", () =
   assert.ok(at > 0);
   const block = app.slice(app.lastIndexOf("if (LOCAL) {", at), at);
   assert.ok(block.startsWith("if (LOCAL)") && !/^  }$/m.test(block));
+});
+
+test("isto ime dogadaja uvijek nosi ista polja", () => {
+  // app.js razlikuje dogadaje samo po imenu, pa dva razlicita pod istim imenom ruse crtanje
+  const shape = {};
+  const { play } = require("../tools/bot.js");
+  play(77, 0.8, {
+    maxRounds: 6,
+    each: (s) => {
+      for (const e of s.events) {
+        const keys = Object.keys(e).filter((k) => e[k] !== undefined).sort().join();
+        shape[e.type] = shape[e.type] || keys;
+        assert.equal(keys, shape[e.type], e.type);
+      }
+    },
+  });
+  for (const type of ["move", "settle", "break", "hot"]) assert.ok(shape[type], type);
 });

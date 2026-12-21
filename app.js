@@ -55,15 +55,15 @@
   let RIM = 0.32; // debljina okvira u celijama; layout je zaokruzi na cijele piksele
 
   const fx = {
-    shards: [], falling: [], pending: [], rings: [], texts: [], bolts: [], sparks: [],
+    shards: [], pending: [], rings: [], texts: [], bolts: [], sparks: [],
     trails: new Map(), trauma: 0, stop: 0, paddleHit: 0, banner: null, heat: Array(H).fill(0), lockFlash: [],
-    slide: Array(H).fill(0), slideWait: 0, // koliko je koji red jos nize od svog novog mjesta
+    slide: new Map(), slideWait: 0, // koliko je koja celija jos nize od svog novog mjesta
   };
 
   function clearFx() {
-    for (const k of ["shards", "falling", "pending", "rings", "texts", "bolts", "sparks", "lockFlash"]) fx[k] = [];
+    for (const k of ["shards", "pending", "rings", "texts", "bolts", "sparks", "lockFlash"]) fx[k] = [];
     fx.trails.clear();
-    fx.slide.fill(0);
+    fx.slide.clear();
     fx.trauma = fx.stop = 0;
     fx.banner = null;
   }
@@ -126,17 +126,19 @@
 
     // svjetla u okviru pokazuju red s fitiljem
     for (let r = 0; r < H; r++) {
-      if (!s.hot[r]) continue;
+      if (!fuseLit(r)) continue;
       g.fillStyle = Art.FUSE;
-      const y = brickY(r, up, Math.round(c)) + 0.36;
+      const y = brickY(r, 0, up, Math.round(c)) + 0.36;
       g.fillRect(-RIM + 0.09, y, 0.14, 0.28);
       g.fillRect(W + RIM - 0.23, y, 0.14, 0.28);
     }
     drawBricks(g, c, up);
   }
 
-  // Pri razbijanju red se do novog mjesta dovuce; pomak je na cijeli piksel, da se ne vide savovi.
-  const brickY = (r, up, px) => rowY(r, up) + (up ? 0 : Math.round(fx.slide[r] * px) / px);
+  // Pri razbijanju se celija do novog mjesta dovuce; pomak je na cijeli piksel, da se ne vide savovi.
+  const brickY = (r, col, up, px) => rowY(r, up) + (up ? 0 : Math.round((fx.slide.get(s.grid[r][col]) || 0) * px) / px);
+  // Fitilj se crta tek kad je cijeli red na okupu.
+  const fuseLit = (r) => s.hot[r] && s.grid[r].every((cell) => fx.slide.get(cell) === fx.slide.get(s.grid[r][0]));
 
   function drawBricks(g, c, up) {
     const px = Math.round(c);
@@ -153,12 +155,12 @@
           (same(r, col + 1, cell.id) ? 2 : 0) |
           (same(below, col, cell.id) ? 4 : 0) |
           (same(r, col - 1, cell.id) ? 8 : 0);
-        g.drawImage(Art.brick(cell.k, mask, px), col, brickY(r, up, px), 1, 1);
+        g.drawImage(Art.brick(cell.k, mask, px), col, brickY(r, col, up, px), 1, 1);
       }
     }
     for (let r = 0; r < H; r++) {
-      if (!s.hot[r]) continue;
-      const y = brickY(r, up, px) + 0.5;
+      if (!fuseLit(r)) continue;
+      const y = brickY(r, 0, up, px) + 0.5;
       const beat = 0.75 + 0.25 * Math.sin(performance.now() / 160 + r);
       g.strokeStyle = "rgba(20,12,6,0.55)";
       g.lineWidth = 0.26;
@@ -178,8 +180,8 @@
         if (!cell || !cell.gift || marked.has(cell.id)) continue;
         marked.add(cell.id);
         g.save();
-        g.translate(col + 0.5, brickY(r, up, px) + 0.5);
-        if (s.hot[r]) {
+        g.translate(col + 0.5, brickY(r, col, up, px) + 0.5);
+        if (fuseLit(r)) {
           g.fillStyle = Art.COLORS[cell.k];
           g.beginPath();
           g.arc(0, 0, 0.4, 0, 7);
@@ -390,13 +392,6 @@
   function drawFx(g) {
     const px = Math.round(view.cell * view.dpr);
     for (const q of fx.pending) g.drawImage(Art.brick(q.k, 0, px), q.x, q.y, 1, 1);
-    for (const q of fx.falling) {
-      g.save();
-      g.translate(q.x + 0.5, q.y + 0.5);
-      g.rotate(q.a);
-      g.drawImage(Art.brick(q.k, 0, px), -0.5, -0.5, 1, 1);
-      g.restore();
-    }
     for (const q of fx.shards) {
       g.globalAlpha = clamp(q.life * 3, 0, 1);
       g.fillStyle = q.color;
@@ -603,11 +598,12 @@
     }
     if (e.type === "hot") {
       Snd.play("hot", e.rows.length);
-      for (const r of e.rows) for (let x = 0; x <= W; x += 0.5) sparks(x, H - 0.5 - r, 2, Art.FUSE, 6);
+      for (const r of e.rows)
+        for (let x = 0; x <= W; x += 0.5) sparks(x, s.phase === "break" ? r + 0.5 : H - 0.5 - r, 2, Art.FUSE, 6);
     }
     if (e.type === "flip") {
       Snd.play("flip");
-      fx.slide.fill(0);
+      fx.slide.clear();
       clunked = false;
       if (e.to === "break") banner(T().roundN(s.round), 1.1);
     }
@@ -632,11 +628,11 @@
       fx.trauma = Math.min(1, fx.trauma + 0.4);
       fx.stop = Math.max(fx.stop, 0.06);
     }
-    if (e.type === "shift") {
+    if (e.type === "settle") {
+      for (const [cell, by] of e.cells) fx.slide.set(cell, (fx.slide.get(cell) || 0) + by);
       // Red koji puca jos se vidi dok se krhotine razlijecu, pa ostatak krene za njim malo kasnije.
-      const from = fx.slide.map((_, r) => r).filter((r) => !e.rows.includes(r));
-      fx.slide = fx.slide.map((_, r) => (r < from.length ? fx.slide[from[r]] + from[r] - r : 0));
-      fx.slideWait = 0.17;
+      if (e.rows) fx.slideWait = 0.17;
+      else Snd.play("rise");
     }
     if (e.type === "bomb") {
       Snd.play("bomb");
@@ -656,12 +652,6 @@
         pts.push([c + 0.5, r + 0.5]);
         fx.bolts.push({ pts, life: 0.28 });
       }
-    }
-    if (e.type === "fall") {
-      Snd.play("fall", e.cells.length);
-      fx.trauma = Math.min(1, fx.trauma + 0.05 * e.cells.length);
-      for (const c of e.cells)
-        fx.falling.push({ k: c.k, x: c.c, y: c.r + fx.slide[c.r], vx: rnd(-0.6, 0.6), vy: rnd(0, 1), a: 0, va: rnd(-2.4, 2.4) });
     }
     if (e.type === "score" && e.pts > 0) {
       fx.texts.push({
@@ -707,13 +697,6 @@
     };
     fx.shards = move(fx.shards, 26);
     fx.sparks = move(fx.sparks, 0);
-    for (const q of fx.falling) {
-      q.vy += 42 * dt;
-      q.x += q.vx * dt;
-      q.y += q.vy * dt;
-      q.a += q.va * dt;
-    }
-    fx.falling = fx.falling.filter((q) => q.y < (view.h - view.by) / view.cell + 2);
     for (const q of fx.pending) {
       q.t -= dt;
       if (q.t <= 0) {
@@ -732,7 +715,12 @@
       fx[k] = fx[k].filter((q) => q.life > 0);
     }
     if (fx.slideWait > 0) fx.slideWait -= dt;
-    else fx.slide = fx.slide.map((d) => Math.max(0, d - dt * Math.max(7, 14 * d)));
+    else
+      for (const [cell, d] of fx.slide) {
+        const left = d - dt * Math.max(7, 14 * d);
+        if (left > 0) fx.slide.set(cell, left);
+        else fx.slide.delete(cell);
+      }
     fx.trauma = Math.max(0, fx.trauma - 1.7 * dt);
     fx.paddleHit = Math.max(0, fx.paddleHit - 8 * dt);
     if (fx.banner && (fx.banner.life -= dt) <= 0) fx.banner = null;

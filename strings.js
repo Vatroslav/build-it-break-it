@@ -36,7 +36,7 @@
       how: [
         "Složi zid. Pun red ne nestaje, nego dobije fitilj.",
         "Kad složiš sve blokove, ploča se okrene i zid visi sa stropa. Razbij ga loptom prije nego istekne vrijeme.",
-        "Pogodi red s fitiljem i pukne cijeli, a sve ispod njega pomakne se prema stropu.",
+        "Pogodi red s fitiljem i pukne cijeli. Sve što ostane odvojeno digne se natrag prema stropu.",
         "Što ne razbiješ, čeka te u sljedećoj rundi. Partija je gotova kad blok stane iznad crte.",
       ],
       giftsTitle: "Blok sa znakom ispusti pojačanje kad ga srušiš cijelog",
@@ -93,7 +93,7 @@
       how: [
         "Build a wall. A full row doesn't disappear, it gets a fuse.",
         "When all the blocks are placed, the board flips and the wall hangs from the ceiling. Break it with the ball before time runs out.",
-        "Hit a row with a fuse and the whole row blows, then everything below it moves up.",
+        "Hit a row with a fuse and the whole row blows. Whatever is cut off moves back up to the ceiling.",
         "Whatever you don't break is still there next round. The game ends when a block lands above the line.",
       ],
       giftsTitle: "A marked block drops a power-up once all of it is gone",

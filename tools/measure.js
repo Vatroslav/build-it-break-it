@@ -12,7 +12,6 @@ for (const skill of [0.3, 0.6, 0.9]) {
     `\nvjestina ${skill}: runda na kraju ${avg(last).toFixed(1)} (${Math.min(...last)}-${Math.max(...last)}), ` +
       `trajanje ${avg(minutes).toFixed(1)} min, bodovi ${avg(runs.map((r) => r.s.score)).toFixed(0)}, ` +
       `izgubljenih lopti po rundi ${(avg(runs.map((r) => r.s.stats.lost / r.s.round))).toFixed(2)}, ` +
-      `palo ${(100 * avg(runs.map((r) => r.s.stats.fallen / (r.s.stats.broken + r.s.stats.fallen || 1)))).toFixed(0)} %, ` +
       `darova po rundi ${avg(runs.map((r) => r.s.stats.gifts / r.s.round)).toFixed(1)}`
   );
   for (const n of [1, 2, 3, 5, 8, 11, 14, 18]) {

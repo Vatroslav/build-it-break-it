@@ -31,7 +31,7 @@
         owner = null;
         for (const g of log.gifts) if (g.k === OWNER[e.cause] && g.n === s.round) owner = g;
       }
-      if (e.type === "break" || e.type === "fall") {
+      if (e.type === "break") {
         log.removed += e.cells.length;
         log.wall -= e.cells.length;
         if (owner) owner.direct += e.cells.length;
