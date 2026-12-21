@@ -39,7 +39,7 @@
         "Pogodi red s fitiljem i pukne cijeli. Sve što je o njemu visjelo padne.",
         "Što ne razbiješ, čeka te u sljedećoj rundi. Partija je gotova kad blok stane iznad crte.",
       ],
-      giftsTitle: "Blok sa znakom ispusti pojačanje kad ga razbiješ do kraja",
+      giftsTitle: "Blok sa znakom ispusti pojačanje kad ga srušiš cijelog",
       gifts: {
         I: ["Proboj", "lopta prođe kroz 4 reda, i kroz one s fitiljem"],
         O: ["Bomba", "sljedeći pogodak raznese okolinu"],
@@ -96,7 +96,7 @@
         "Hit a row with a fuse and the whole row blows. Everything that hung from it falls.",
         "Whatever you don't break is still there next round. The game ends when a block lands above the line.",
       ],
-      giftsTitle: "A marked block drops a power-up when you break it completely",
+      giftsTitle: "A marked block drops a power-up once all of it is gone",
       gifts: {
         I: ["Pierce", "the ball goes through 4 rows, fuses included"],
         O: ["Bomb", "the next hit blows up the area"],

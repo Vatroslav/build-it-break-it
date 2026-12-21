@@ -488,6 +488,7 @@
     g.translate(view.bx, view.by);
     g.scale(view.cell, view.cell);
     if (s.phase === "build") drawPiece(g);
+    drawFx(g); // krhotine idu ispod dara, lopte i reketa, da ih ne prekriju
     if (s.phase === "break") {
       drawTimer(g);
       g.save();
@@ -499,7 +500,6 @@
       drawPaddle(g);
       g.restore();
     }
-    drawFx(g);
     drawFxText(g);
     if (s.phase === "break" && !s.started && mode === "play") {
       inPixels(g, W / 2, 15.6, () => {

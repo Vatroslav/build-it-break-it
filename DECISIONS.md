@@ -2,6 +2,15 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-21 - 0.6.0, pojačanje pada i kad blok padne
+Vatra: "Nekad mi ne padne power up, a očekujem da hoće."
+- **Označeni blok uvijek ispusti pojačanje kad ga više nema**, bilo da ga je lopta razbila ili je pao
+  jer je ostao bez oslonca. Prije je pojačanje davala samo lopta, pa je kod bota 38-43 % označenih
+  blokova nestalo bez ičega. Znak na bloku je obećanje, a iznimku nije bilo moguće vidjeti.
+- **Omjer ostaje dva od sedam.** Bot (vještina 0,6) uhvati 1,7 umjesto 1,0 po rundi, a cijeli zid očisti
+  u 60 % rundi umjesto 58 %.
+- **I dalje propada** ono što pada u trenutku kad runda završi.
+
 ## 2026-12-21 - 0.5.0, Proboj prolazi i kroz fitilj
 Vatra: "Proboj opet ništa ne radi. Trebao bi proći kroz 4 bloka, uključujući 4 reda."
 - **Svaki red se broji isto, s fitiljem ili bez njega.** Red s fitiljem pritom pukne cijeli. Od 0.2.0
@@ -51,7 +60,7 @@ Vatra: "Igra je fun! Ali Munja i Proboj su prejaki."
 - **Pun red ne nestaje, nego dobije fitilj.** Dobro slaganje se tako isplati tek pri razbijanju:
   jedan pogodak digne cijeli red, a sve što je o njemu visjelo padne za dvostruke bodove.
 - **Pojačanje je u bloku** (od 0.4.0 samo u nekima). Blok koji loptom razbiješ do kraja ispusti svoje pojačanje, pa pri slaganju
-  biraš i kamo ćeš ga staviti. Ono što padne ne daje pojačanje; brz put i put po darove se natječu.
+  biraš i kamo ćeš ga staviti. (Do 0.6.0 ono što padne nije davalo pojačanje.)
 - **Bez života.** Vatri se životi ne sviđaju. Izgubljena zadnja lopta nosi -100 bodova, bodovi smiju
   ispod nule, a više lopti izgubljenih zaredom je jedna kazna.
 - **Rok je vrijeme (40 s), a kazna je ostatak zida** koji te čeka u idućoj rundi. Sat kreće tek

@@ -84,6 +84,20 @@ test("od svakih sedam blokova tocno dva nose pojacanje, a svako pojacanje jednak
   for (const k of G.KINDS) assert.ok(count[k] >= 14 && count[k] <= 26, k + " " + count[k]);
 });
 
+test("dar pada i kad blok sa znakom, cijeli ili samo njegov ostatak, padne", () => {
+  // B visi cijeli o A; C je do pola razbijen pa mu padne ostatak
+  const s = breaking(["A...D.....", "A...C.....", "BB..C.....", "BB..CC...."], { A: "I", B: "O", C: "L", D: "J" });
+  for (const row of s.grid) for (const c of row) if (c && (c.k === "I" || c.k === "J")) c.gift = false;
+  G.destroy(s, [[1, 0]], "ball");
+  assert.deepEqual(s.gifts.map((g) => g.k), ["O"]);
+  G.destroy(s, [[2, 4]], "ball");
+  assert.deepEqual(s.gifts.map((g) => g.k), ["O"], "gornji dio bloka jos visi");
+  G.destroy(s, [[1, 4]], "ball");
+  assert.deepEqual(s.gifts.map((g) => g.k), ["O", "L"]);
+  assert.equal(G.countBricks(s), 2);
+  assert.deepEqual(Object.values(s.alive), [1, 1]);
+});
+
 test("blok bez znaka ne ispusti nista", () => {
   const s = breaking(["AA........", "AA........"], { A: "T" });
   for (const row of s.grid) for (const c of row) if (c) c.gift = false;
@@ -169,7 +183,7 @@ test("nakon svakog razbijanja sve preostalo visi o stropu", () => {
   });
 });
 
-test("dar pada samo kad lopta razbije cijeli blok, jedan po bloku", () => {
+test("dar pada tek kad nestane cijeli blok, jedan po bloku", () => {
   const s = breaking(["AA........", "AA........"], { A: "T" });
   G.destroy(s, [[1, 0]], "ball");
   G.destroy(s, [[1, 1]], "ball");

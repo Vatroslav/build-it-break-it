@@ -295,13 +295,22 @@
 
   const multiplier = (s) => Math.min(1 + Math.floor(s.chain / 5), 5);
 
-  function dropGift(s, kind, r, c) {
-    s.gifts.push({ k: kind, x: c + 0.5, y: r + 0.5 });
-    emit(s, "giftDrop", { kind });
+  // Makne jednu celiju. S zadnjom celijom oznacenog bloka pada i dar, bilo da ju je lopta razbila ili je pala.
+  function take(s, r, c) {
+    const cell = s.grid[r][c];
+    s.grid[r][c] = null;
+    if (--s.alive[cell.id] === 0) {
+      delete s.alive[cell.id];
+      if (cell.gift) {
+        s.gifts.push({ k: cell.k, x: c + 0.5, y: r + 0.5 });
+        emit(s, "giftDrop", { kind: cell.k });
+      }
+    }
+    return cell;
   }
 
   // Makne zadane celije. Pun (zicani) red pukne cijeli cim mu nestane jedna celija.
-  // Sve sto nakon toga vise ne visi o stropu pada i nosi dvostruke bodove, ali ne i dar.
+  // Sve sto nakon toga vise ne visi o stropu pada i nosi dvostruke bodove.
   function destroy(s, cells, cause) {
     const queue = cells.filter(([r, c]) => occupied(s, r, c));
     if (!queue.length) return;
@@ -324,25 +333,18 @@
     const broken = [];
     let gained = 0;
     for (const [r, c] of queue) {
-      const cell = s.grid[r][c];
-      s.grid[r][c] = null;
+      const cell = take(s, r, c);
       s.chain++;
       gained += CFG.pts.brick * multiplier(s);
       broken.push({ r, c, k: cell.k });
-      if (--s.alive[cell.id] === 0) {
-        delete s.alive[cell.id];
-        if (cell.gift) dropGift(s, cell.k, r, c);
-      }
     }
     if (rows.length) emit(s, "row", { rows, at: origin });
     emit(s, "break", { cells: broken, cause, at: origin, chain: s.chain });
 
     const fallen = loose(s);
     for (const f of fallen) {
-      const cell = s.grid[f.r][f.c];
-      s.grid[f.r][f.c] = null;
+      take(s, f.r, f.c);
       s.hot[f.r] = false;
-      if (--s.alive[cell.id] === 0) delete s.alive[cell.id];
       gained += CFG.pts.fall * multiplier(s);
     }
     if (fallen.length) emit(s, "fall", { cells: fallen });
