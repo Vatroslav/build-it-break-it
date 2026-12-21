@@ -21,6 +21,12 @@
     lockDelay: 0.5,
     maxLockResets: 15,
     ballBox: 0.24, // pola stranice kvadrata kojim lopta sudara; crta se kao krug polumjera 0.28
+    // Brzina lopte u celijama u sekundi. Raste uglavnom iz runde u rundu, kao i padanje blokova.
+    ballStart: 10,
+    ballPerRound: 0.7,
+    ballTop: 20,
+    ballPerHit: 1.01, // svako odbijanje od reketa, do kraja runde ili do gubitka lopte
+    ballHitTop: 1.25,
     paddleY: 18.5,
     paddleW: 2.3,
     paddleLong: 3.9,
@@ -270,7 +276,7 @@
     s.balls = [{ x: s.paddle.x, y: CFG.paddleY - CFG.ballBox, vx: 0, vy: -1, sp: 1, stuck: true, off: 0.35 }];
   }
 
-  const ballSpeed = (s, b) => Math.min(10 + 0.35 * (s.round - 1), 14) * b.sp;
+  const ballSpeed = (s, b) => Math.min(CFG.ballStart + CFG.ballPerRound * (s.round - 1), CFG.ballTop) * b.sp;
 
   function aim(b, off) {
     const a = Math.max(-1, Math.min(1, off)) * CFG.maxAngle;
@@ -519,7 +525,7 @@
       const off = (b.x - p.x) / (p.w / 2);
       aim(b, off);
       b.rows = [];
-      b.sp = Math.min(b.sp * 1.02, 1.45);
+      b.sp = Math.min(b.sp * CFG.ballPerHit, CFG.ballHitTop);
       s.chain = 0;
       if (s.fx.sticky > 0) {
         s.fx.sticky--;

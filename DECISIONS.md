@@ -2,6 +2,16 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - 0.11.0, lopta ubrzava iz runde u rundu
+Vatra: "Tetris nastavlja brzinu iz levela u level. Arkanoid mi se čini da ne. Da lopta uvijek kreće sporo."
+- Imao je pravo: lopta je po rundi dobivala samo 0,35 polja/s, a ubrzanje unutar runde (2 % po odbijanju) brisalo
+  se na početku iduće, pa je svaka krenula sporije nego što je prethodna završila.
+- **Sad po rundi dobiva 0,7 polja/s** (10 u prvoj, 16,3 u desetoj, najviše 20), a unutar runde 1 % po odbijanju,
+  najviše 25 %. Brojke su u `CFG` (`ballStart`, `ballPerRound`, `ballTop`, `ballPerHit`, `ballHitTop`).
+- **Brža lopta nije sama po sebi teža:** u istih 25 s više sruši. Bot, koji loptu gotovo nikad ne promaši,
+  s njom dođe dalje (runda 16 umjesto 13). Vatri je teža samo koliko je promaši, a to pokazuje njegov zapis.
+- Stanje prije promjene: partija od 0.8.0 završila je na slaganju u 19. rundi, nakon što je iz 18. ostalo 51 polje.
+
 ## 2026-12-22 - 0.10.0, zid se razleti pa tresne natrag
 Vatra: "Efekt povlačenja retka gore mora biti zanimljiviji. Raniji efekt kad su blokovi padali dolje je bio
 baš fun sam po sebi."

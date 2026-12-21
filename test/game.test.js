@@ -438,3 +438,27 @@ test("isto ime dogadaja uvijek nosi ista polja", () => {
   });
   for (const type of ["move", "settle", "break", "hot"]) assert.ok(shape[type], type);
 });
+
+test("lopta svaku rundu krece brze, do gornje granice, i ne preskoci reket", () => {
+  const speed = (round, hits) => {
+    const s = breaking(["A........."]);
+    s.round = round;
+    s.balls = [{ x: 5, y: G.CFG.paddleY - 3, vx: 0, vy: 1, sp: 1, stuck: false, off: 0 }];
+    let n = 0;
+    let last = 0;
+    for (let i = 0; i < 120 * 60 && n <= hits; i++) {
+      const y = s.balls[0].y;
+      s.time = 20;
+      G.step(s, { px: 5 });
+      assert.equal(s.balls.length, 1);
+      assert.ok(!s.events.some((e) => e.type === "lost"), "lopta je prosla kroz reket");
+      assert.ok(s.balls[0].y >= G.CFG.ballBox - 1e-6, "lopta je izasla kroz strop");
+      if (s.events.length) n += s.events.filter((e) => e.type === "paddle").length;
+      else last = Math.abs(s.balls[0].y - y) * 120;
+    }
+    return last;
+  };
+  const start = [1, 5, 10, 14, 16, 30].map((r) => +speed(r, 0).toFixed(1));
+  assert.deepEqual(start, [10, 12.8, 16.3, 19.1, 20, 20]);
+  assert.ok(Math.abs(speed(30, 40) - 25) < 0.1);
+});
