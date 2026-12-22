@@ -611,3 +611,47 @@ test("blokovi i lopta ubrzavaju i nakon 30. runde", () => {
   assert.ok(fall(30) / fall(62) > 1.8, `deset redova: ${fall(30)} s u 30. rundi, ${fall(62)} s u 62.`);
   assert.ok(fall(90) < fall(62), "padanje nema granice");
 });
+
+test("kraj duge partije stigne u zapis i kad preglednik odbije keepalive", async () => {
+  // Preglednik drzi najvise 64 KB keepalive zahtjeva, a mjesto oslobodi tek kad se odgovor procita.
+  let held = 0;
+  const got = [];
+  const fetch = async (url, o = {}) => {
+    if (url !== "run") return { ok: false };
+    const size = o.keepalive ? o.body.length : 0;
+    if (held + size > 65536) throw new TypeError("Failed to fetch");
+    held += size;
+    got.push(...JSON.parse(o.body));
+    return { ok: true, text: async () => ((held -= size), "{}") };
+  };
+  const s = G.newGame(5);
+  const Stats = require("../stats.js");
+  const log = Stats.make(s, "x");
+  for (let n = 1; n <= 400; n++) log.rounds.push({ n, wall: 88, hot: 6, build: 38.123456789, brk: 24.999999999999222, lost: 2, rest: 3, clean: false });
+  assert.ok(JSON.stringify(log).length > 33000 && JSON.stringify(log).length < 59000);
+  const store = { "ta:log": JSON.stringify(log), "ta:scoresFromLog": "true" };
+  const localStorage = { getItem: (k) => store[k] || null, setItem: (k, v) => (store[k] = v) };
+  const hooks = {};
+  const window = {
+    TAGame: G, TAStats: Stats, addEventListener() {},
+    TAApp: { hooks, version: () => "x", mode: () => "play", addScores() {} },
+  };
+  const document = { createElement: () => ({}), head: { append: (el) => el.onload() } };
+  const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  new Function("window", "document", "localStorage", "fetch", read("dev.js"))(window, document, localStorage, fetch);
+  const wait = () => new Promise((r) => setTimeout(r, 5));
+  await wait();
+  // jos jedno spremanje, pa kraj
+  s.events = [];
+  s.tick += 10;
+  hooks.step(s);
+  hooks.save();
+  await wait();
+  s.tick += 10;
+  s.events = [{ type: "over" }];
+  hooks.step(s);
+  await wait();
+  assert.equal(got.length, 3);
+  assert.equal(got[2].end, "kraj");
+  assert.deepEqual(JSON.parse(store["ta:unsent"]), []);
+});

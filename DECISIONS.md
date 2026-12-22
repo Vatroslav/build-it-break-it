@@ -2,6 +2,15 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - 0.20.1, glazba ubrzava do 61. runde, zapis duge partije
+Vatra: "Da, neka i glazba nastavi ubrzavati. I napokon umro."
+- **Tempo raste istim korakom i nakon 30. runde** (1,6 udarca po rundi), do 200 u 61. rundi. Tu staje, gotovo kad i lopta.
+  Na 200 je oko 1 dB glasnija nego na 150, a udarci se i dalje odvajaju od pozadine (mjereno, Claude je ne čuje).
+- **Od 0.20.0 partija ima kraj:** Vatra je umro prvu večer nakon ubrzanja, a dotad je partija trajala 62 runde.
+- **Kraj te partije nije odmah stigao u zapis.** `keepalive` slanje preglednik drži najviše 64 KB odjednom, dok se odgovor ne
+  pročita, a odgovor se nije čitao. Zapis od 62 runde ima 38 KB, pa je nakon prvog svako iduće slanje bilo odbijeno. Sad se odgovor čita,
+  a odbijeno šalje ponovno bez `keepalive`. Neposlano čeka u pregledniku i ode kad se stranica idući put učita.
+
 ## 2026-12-22 - 0.20.0, blokovi i lopta ubrzavaju i nakon 30. runde
 Vatra: "Da, uvedi ubrzavanje nakon 30. runde. I odmah ga skaliraj tako da meni ide full brzo i blokovi i lopta."
 - **Blokovi: maknuta je granica, tempo ostaje isti** (0,28 po rundi). U 62. rundi, gdje je Vatra, padaju 18,2 polja/s umjesto
@@ -13,7 +22,7 @@ Vatra: "Da, uvedi ubrzavanje nakon 30. runde. I odmah ga skaliraj tako da meni i
   na ostatku od 40 polja završi partiju u 16 od 60 slučajeva (prije 3), a na praznoj ploči u 2 od 60 (prije nijedan).
 - **Brža lopta sama ne otežava:** isti bot izgubi 2,1 loptu po rundi umjesto 0,8, ali ostavi 5 polja umjesto 11. Vatra gubi više
   lopti od bota, pa kod njega može ispasti drukčije; gledati u zapisu.
-- Glazba je ostala na najviše 150 udaraca. Pitanje Vatri: da i ona prati?
+- Glazba je u ovoj verziji ostala na najviše 150 udaraca; prati od 0.20.1.
 
 ## 2026-12-22 - zapis do 62. runde: partija se sama izvlači
 Ista partija i dalje traje: 62 runde, 65 minuta, 110.480 bodova (0.12.0 do 0.19.2).

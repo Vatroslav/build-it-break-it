@@ -10,8 +10,8 @@
   const BARS = 32;
   const SWING = 0.08;
 
-  // Runda 1 je mirnija od izbornika, a zadnje ubrzanje je u 30. rundi, kad i blokovi prestanu ubrzavati.
-  const tempo = (part, round) => (part === "menu" ? 112 : Math.min(104 + 1.6 * (round - 1), 150));
+  // Runda 1 je mirnija od izbornika. Zadnje ubrzanje je u 61. rundi, kad i lopta dode do najvece brzine.
+  const tempo = (part, round) => (part === "menu" ? 112 : Math.min(104 + 1.6 * (round - 1), 200));
   // Uz tempo se u rundi 10 i 20 pridruzi jos instrumenata.
   const layer = (part, round) => (part === "menu" ? 0 : round >= 20 ? 2 : round >= 10 ? 1 : 0);
 
@@ -250,7 +250,7 @@
   // ---------- prijelaz dok se ploca okrece ----------
 
   const PENTA = [0, 2, 4, 7, 9]; // C-dur pentatonika, ista kao u zvukovima igre
-  const ladder = (n) => 60 + 12 * Math.floor(n / 5) + PENTA[n % 5];
+  const ladder = (n) => 60 + 12 * Math.floor(n / 5) + PENTA[((n % 5) + 5) % 5]; // n ide i ispod nule
 
   // Prema razbijanju stara glazba gubi basove i ubrzava, tocno toliko da joj udarac padne na slijetanje.
   function windUp(t0, t) {

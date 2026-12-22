@@ -49,6 +49,8 @@ redaka, a vrijedi zadnji (`tools/runs.js` to rješava). Partije koje je dirao
 bot ili konzola ne idu. `npm run runs` ispiše tablicu, `node tools/runs.js 0.3.0` samo jednu verziju,
 `node tools/runs.js bot` istu tablicu za bota.
 - Ako je prazan, prvo pogledati u ispisu servera je li Vatra uopće učitao novu verziju.
+- Probnu partiju u pregledniku voditi na kopiji foldera i drugom portu (`tmp/`, `python serve.py 8812`): stranica zapis šalje čim se učita,
+  pa bi izmišljena partija završila među Vatrinima.
 - Prije odgovora o snazi pojačanja ili tempu pogledati ovaj zapis, ne samo bota.
 - Stupac "vise od Jos vremena" je snaga dara. S manje od dvadesetak hvatanja po daru je to šum.
 

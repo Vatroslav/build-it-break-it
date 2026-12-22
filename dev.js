@@ -23,24 +23,29 @@
   let sending = false;
   let sentTick = -1;
 
+  // S keepalive slanje prezivi zatvaranje stranice, ali ih preglednik drzi najvise 64 KB odjednom, i to dok
+  // se odgovor ne procita. Zato se odgovor cita do kraja, a sto preglednik odbije ide jos jednom bez njega.
+  async function deliver(body) {
+    const go = async (keepalive) => {
+      const res = await fetch("run", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive });
+      await res.text();
+      return res.ok;
+    };
+    try {
+      if (body.length < 60000) return await go(true);
+    } catch {
+      // prevelik, ili server ne radi
+    }
+    return go(false).catch(() => false);
+  }
+
   async function flush() {
     const waiting = box.get("unsent", []);
     if (!waiting.length || sending) return;
     sending = true;
-    let ok = false;
-    try {
-      const res = await fetch("run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(waiting),
-        keepalive: JSON.stringify(waiting).length < 60000, // da slanje prezivi zatvaranje stranice
-      });
-      ok = res.ok;
-    } catch {
-      // server ne radi: salje se iduci put
-    }
+    const ok = await deliver(JSON.stringify(waiting));
     sending = false;
-    if (!ok) return;
+    if (!ok) return; // server ne radi: salje se iduci put
     // Dok je slanje trajalo, mogao je stici noviji zapis iste partije: on ostaje u redu.
     const sent = (r) => waiting.some((w) => w.seed === r.seed && w.tick === r.tick && w.end === r.end);
     box.set("unsent", box.get("unsent", []).filter((r) => !sent(r)));
