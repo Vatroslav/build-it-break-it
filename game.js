@@ -112,13 +112,15 @@
     while (s.queue.length < 6) {
       const bag = shuffled(s);
       if (s.queue.length && s.queue[s.queue.length - 1].k === bag[0]) bag.push(bag.shift());
-      // Pojacanja idu iz svoje vrecice, pa se kroz partiju svako pojavljuje podjednako cesto.
-      const gifted = new Set();
-      while (gifted.size < CFG.giftsPerBag) {
+      const blocks = bag.map((k) => ({ k, gift: null }));
+      // Blok koji nosi pojacanje i koje nosi biraju se nasumicno i odvojeno. Pojacanja idu iz svoje vrecice, pa se kroz
+      // partiju svako pojavljuje podjednako cesto.
+      const free = blocks.slice();
+      for (let i = 0; i < CFG.giftsPerBag; i++) {
         if (!s.giftBag.length) s.giftBag = shuffled(s);
-        gifted.add(s.giftBag.pop());
+        free.splice(Math.floor(rand(s) * free.length), 1)[0].gift = s.giftBag.pop();
       }
-      s.queue.push(...bag.map((k) => ({ k, gift: gifted.has(k) })));
+      s.queue.push(...blocks);
     }
   }
 
@@ -188,7 +190,7 @@
     let tooHigh = false;
     for (const [x, y] of cells) {
       if (y >= LIMIT) tooHigh = true;
-      if (y < H) s.grid[y][x] = { k: kind, id, gift: !!gift && x === gx && y === gy };
+      if (y < H) s.grid[y][x] = { k: kind, id, gift: x === gx && y === gy ? gift : null };
     }
     s.piece = null;
     emit(s, "lock", { cells, kind, hard: !!hard });
@@ -313,8 +315,8 @@
     const cell = s.grid[r][c];
     s.grid[r][c] = null;
     if (cell.gift) {
-      s.gifts.push({ k: cell.k, x: c + 0.5, y: r + 0.5 });
-      emit(s, "giftDrop", { kind: cell.k });
+      s.gifts.push({ k: cell.gift, x: c + 0.5, y: r + 0.5 });
+      emit(s, "giftDrop", { kind: cell.gift });
     }
     return cell;
   }
@@ -658,7 +660,7 @@
 
   function newGame(seed) {
     const s = {
-      v: 3,
+      v: 4,
       seed: seed >>> 0,
       rng: seed >>> 0,
       tick: 0,
@@ -717,7 +719,12 @@
       delete s.alive;
       s.v = 3;
     }
-    if (s.v !== 3) return null;
+    // Prije 0.19.0 je oblik bloka odredivao pojacanje. Vec podijeljeni blokovi zadrze svoje.
+    if (s.v === 3) {
+      for (const b of [...s.grid.flat(), ...s.queue, s.hold, s.piece]) if (b) b.gift = b.gift ? b.k : null;
+      s.v = 4;
+    }
+    if (s.v !== 4) return null;
     // Runda zapoceta dok je blokova smjelo biti vise: visak se ne slaze.
     const extra = s.quota - CFG.maxQuota;
     if (extra > 0 && s.phase === "build") {

@@ -277,8 +277,40 @@
     return cv.toDataURL();
   }
 
+  // Pojacanje koje pada, oko (0, 0). Ima svoju boju, ma iz kojeg bloka ispalo.
+  function capsule(g, kind) {
+    g.fillStyle = paint(kind);
+    g.beginPath();
+    g.roundRect(-0.6, -0.38, 1.2, 0.76, 0.38);
+    g.fill();
+    g.fillStyle = "rgba(255,255,255,0.3)";
+    g.beginPath();
+    g.roundRect(-0.42, -0.33, 0.84, 0.09, 0.04);
+    g.fill();
+    g.save();
+    g.scale(0.66, 0.66);
+    g.fillStyle = g.strokeStyle = ink(kind);
+    glyph(g, kind);
+    g.restore();
+  }
+
+  function capsuleIcon(cv, kind, cell) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.ceil(cell * 1.2);
+    const h = Math.ceil(cell * 0.76);
+    cv.width = w * dpr;
+    cv.height = h * dpr;
+    cv.style.width = w + "px";
+    cv.style.height = h + "px";
+    const g = cv.getContext("2d");
+    g.scale(dpr, dpr);
+    g.translate(w / 2, h / 2);
+    g.scale(cell, cell);
+    capsule(g, kind);
+  }
+
   // Cijeli blok u malom canvasu, za Slijedi, Zamjenu i pomoc
-  function miniPiece(cv, kind, cell, withGlyph) {
+  function miniPiece(cv, kind, cell, gift) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cells = kind ? root.TAGame.shapeCells(kind, 0) : [];
     const w = 4 * cell;
@@ -299,15 +331,15 @@
       const mask = maskOf((dx, dy) => has(x + dx, y + dy));
       g.drawImage(drawBrick(kind, mask, px, i), (x - minX) * px, (maxY - y) * px);
     }
-    if (withGlyph) {
+    if (gift) {
       g.save();
       g.translate((0 - minX + 0.5) * px, (maxY + 0.5) * px);
       g.scale(px * 0.72, px * 0.72);
       g.fillStyle = g.strokeStyle = ink(kind);
-      glyph(g, kind);
+      glyph(g, gift);
       g.restore();
     }
   }
 
-  root.TAArt = { COLORS, INK, FUSE, WOOD, BOARD, brick, maskOf, ink, glyph, miniPiece, mix, logo, icon, splinter, paint };
+  root.TAArt = { COLORS, INK, FUSE, WOOD, BOARD, brick, maskOf, ink, glyph, capsule, capsuleIcon, miniPiece, mix, logo, icon, splinter, paint };
 })(window);

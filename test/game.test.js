@@ -16,8 +16,9 @@ const run = (s, n, inp = NONE) => {
   return events;
 };
 
-// Zid iz teksta: prvi redak je strop (r = 0), isto slovo = isti blok, tocka = prazno. Znak je na prvoj celiji bloka.
-function breaking(rows, kinds = {}) {
+// Zid iz teksta: prvi redak je strop (r = 0), isto slovo = isti blok, tocka = prazno. Znak je na prvoj celiji bloka,
+// a pojacanje je isto slovo kao oblik ako u `gifts` ne pise drugo.
+function breaking(rows, kinds = {}, gifts = {}) {
   const s = G.newGame(1);
   s.grid = s.grid.map((r) => r.map(() => null));
   s.piece = null;
@@ -26,7 +27,8 @@ function breaking(rows, kinds = {}) {
     [...row].forEach((ch, c) => {
       if (ch === ".") return;
       const id = ch.charCodeAt(0);
-      s.grid[r][c] = { k: kinds[ch] || "O", id, gift: !seen.has(id) };
+      const k = kinds[ch] || "O";
+      s.grid[r][c] = { k, id, gift: seen.has(id) ? null : gifts[ch] || k };
       seen.add(id);
     })
   );
@@ -64,7 +66,7 @@ test("isti blok ne dolazi dvaput zaredom", () => {
   }
 });
 
-test("od svakih sedam blokova tocno dva nose pojacanje, a svako pojacanje jednako cesto", () => {
+test("od svakih sedam blokova tocno dva nose pojacanje, svako jednako cesto i u bilo kojem obliku", () => {
   const s = G.newGame(9);
   const blocks = [{ k: s.piece.k, gift: s.piece.gift }, ...s.queue];
   while (blocks.length < 7 * 70) {
@@ -76,33 +78,38 @@ test("od svakih sedam blokova tocno dva nose pojacanje, a svako pojacanje jednak
     blocks.push(...s.queue.slice(from - 1));
   }
   const count = {};
+  const carried = {}; // koja je sve pojacanja nosio koji oblik
   for (let i = 0; i + 7 <= blocks.length; i += 7) {
     const gifted = blocks.slice(i, i + 7).filter((b) => b.gift);
     assert.equal(gifted.length, G.CFG.giftsPerBag);
-    for (const b of gifted) count[b.k] = (count[b.k] || 0) + 1;
+    for (const b of gifted) {
+      count[b.gift] = (count[b.gift] || 0) + 1;
+      (carried[b.k] = carried[b.k] || new Set()).add(b.gift);
+    }
   }
   assert.equal(Object.keys(count).length, 7);
   for (const k of G.KINDS) assert.ok(count[k] >= 14 && count[k] <= 26, k + " " + count[k]);
+  for (const k of G.KINDS) assert.ok(carried[k].size >= 5, k + " nosi samo " + [...carried[k]]);
 });
 
 test("blok bez znaka ne ispusti nista", () => {
   const s = breaking(["AA........", "AA........"], { A: "T" });
-  for (const row of s.grid) for (const c of row) if (c) c.gift = false;
+  for (const row of s.grid) for (const c of row) if (c) c.gift = null;
   for (const [r, c] of [[1, 0], [1, 1], [0, 1], [0, 0]]) G.destroy(s, [[r, c]], "ball");
   assert.equal(s.gifts.length, 0);
 });
 
 test("okret i zamjena ne gube znak s bloka", () => {
   const s = G.newGame(5);
-  s.piece.gift = true;
+  s.piece.gift = "Z";
   G.step(s, { acts: ["cw", "hold"] });
-  assert.equal(s.hold.gift, true);
-  s.piece.gift = false;
+  assert.equal(s.hold.gift, "Z");
+  s.piece.gift = null;
   G.step(s, { acts: ["drop"] });
   G.step(s, { acts: ["hold", "cw"] });
-  assert.equal(s.piece.gift, true);
+  assert.equal(s.piece.gift, "Z");
   G.step(s, { acts: ["drop"] });
-  assert.equal(s.grid.flat().filter((c) => c && c.gift).length, 1);
+  assert.deepEqual(s.grid.flat().filter((c) => c && c.gift).map((c) => c.gift), ["Z"]);
 });
 
 test("partija spremljena u staroj verziji se nastavlja", () => {
@@ -118,11 +125,22 @@ test("partija spremljena u staroj verziji se nastavlja", () => {
   delete old.giftBag;
   for (const c of old.grid.flat()) if (c) delete c.gift;
   const up = G.upgrade(old);
-  assert.ok(up.queue.every((b) => b.gift && G.KINDS.includes(b.k)));
+  assert.ok(up.queue.every((b) => b.gift === b.k && G.KINDS.includes(b.k)));
   assert.equal(up.grid.flat().filter((c) => c && c.gift).length, 1);
   for (let i = 0; i < 30 && up.phase === "build"; i++) run(up, 20, { acts: ["left", "drop"] });
   assert.notEqual(up.phase, "build");
   assert.equal(G.upgrade({ v: 99 }), null);
+});
+
+test("partija od prije 0.19.0 zadrzi pojacanja koja su vec bila na blokovima", () => {
+  const old = breaking(["AABB......", "AABB......"], { A: "T", B: "L" });
+  old.v = 3;
+  for (const c of old.grid.flat()) if (c) c.gift = c.gift !== null && c.k === "T";
+  old.queue = [{ k: "S", gift: true }, { k: "I", gift: false }];
+  old.hold = { k: "J", gift: true };
+  const up = G.upgrade(old);
+  assert.deepEqual(up.grid.flat().filter((c) => c && c.gift).map((c) => c.gift), ["T"]);
+  assert.deepEqual([...up.queue, up.hold].map((b) => b.gift), ["S", null, "J"]);
 });
 
 test("blokova je najvise 22 po rundi, a zapoceta runda s vise njih se skrati", () => {
@@ -252,9 +270,9 @@ test("nakon svakog razbijanja sve preostalo visi o stropu", () => {
 });
 
 test("dar pada cim se razbije celija sa znakom, a ostale celije bloka ne daju nista", () => {
-  const first = breaking(["AA........", "AA........"], { A: "T" });
+  const first = breaking(["AA........", "AA........"], { A: "T" }, { A: "Z" });
   G.destroy(first, [[0, 0]], "ball");
-  assert.deepEqual(first.gifts, [{ k: "T", x: 0.5, y: 0.5 }]);
+  assert.deepEqual(first.gifts, [{ k: "Z", x: 0.5, y: 0.5 }]); // pojacanje sa znaka, ne po obliku bloka
   while (G.countBricks(first)) G.destroy(first, [[0, first.grid[0].findIndex(Boolean)]], "ball");
   assert.equal(first.gifts.length, 1);
   const last = breaking(["AA........", "AA........"], { A: "T" });
@@ -266,7 +284,7 @@ test("znak nakon slaganja ostaje na istoj celiji na kojoj je bio dok je blok pad
   for (const k of G.KINDS)
     for (let turns = 0; turns < 4; turns++) {
       const s = G.newGame(5);
-      s.piece = { k, gift: true, rot: 0, x: 4, y: 15 };
+      s.piece = { k, gift: "L", rot: 0, x: 4, y: 15 };
       for (let i = 0; i < turns; i++) G.step(s, { acts: ["cw"] });
       const { x } = s.piece;
       const y = G.ghostY(s);

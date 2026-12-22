@@ -241,7 +241,7 @@
         }
         g.scale(0.68, 0.68);
         g.fillStyle = g.strokeStyle = Art.ink(cell.k);
-        Art.glyph(g, cell.k);
+        Art.glyph(g, cell.gift);
         g.restore();
       }
     }
@@ -285,7 +285,7 @@
     g.translate(p.x + 0.5, rowY(p.y, true) + 0.5);
     g.scale(0.68, 0.68);
     g.fillStyle = g.strokeStyle = Art.ink(p.k);
-    Art.glyph(g, p.k);
+    Art.glyph(g, p.gift);
     g.restore();
   }
 
@@ -440,17 +440,7 @@
     for (const q of s.gifts) {
       g.save();
       g.translate(q.x, q.y);
-      g.fillStyle = Art.paint(q.k);
-      g.beginPath();
-      g.roundRect(-0.6, -0.38, 1.2, 0.76, 0.38);
-      g.fill();
-      g.fillStyle = "rgba(255,255,255,0.3)";
-      g.beginPath();
-      g.roundRect(-0.42, -0.33, 0.84, 0.09, 0.04);
-      g.fill();
-      g.scale(0.66, 0.66);
-      g.fillStyle = g.strokeStyle = Art.ink(q.k);
-      Art.glyph(g, q.k);
+      Art.capsule(g, q.k);
       g.restore();
     }
   }
@@ -1135,7 +1125,7 @@
     for (const k of G.KINDS) {
       const li = document.createElement("li");
       const cv = document.createElement("canvas");
-      Art.miniPiece(cv, k, 15, true);
+      Art.capsuleIcon(cv, k, 26);
       const div = document.createElement("div");
       const span = document.createElement("span");
       span.textContent = t.gifts[k][1];
