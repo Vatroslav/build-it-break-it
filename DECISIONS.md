@@ -2,6 +2,11 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - 0.18.1, vrijeme dugog reketa
+Vatra: "I odbrojavanje vremena koliko traje long paddle ne izgleda dovoljno dobro - lajna se jedva vidi."
+- **Cijeli reket je narančast,** a boja se povlači prema sredini kako vrijeme istječe. Zadnje 3 sekunde trepće, jer se reket
+  tada skrati. Prije je to bila tanka narančasta crta na svijetlom drvu.
+
 ## 2026-12-22 - 0.18.0, glazbeni prijelaz dok se ploča okreće
 Vatra: "Prijelaz iz jednog u drugi mod treba imati bolji prijelaz mjuze. Možda neki efekt."
 - **Prije je glazba utihnula,** a novi dio ušao na prvi udarac nakon 0,8 s, često usred takta i mimo udarca ploče. U

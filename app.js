@@ -355,14 +355,28 @@
     const y = CFG.paddleY + fx.paddleHit * 0.12;
     const mid = p.x + lead();
     const x = mid - p.w / 2;
-    g.fillStyle = Art.BOARD.paddleSide;
-    g.beginPath();
-    g.roundRect(x, y + 0.06, p.w, 0.44, 0.22);
-    g.fill();
-    g.fillStyle = Art.BOARD.paddle;
-    g.beginPath();
-    g.roundRect(x, y, p.w, 0.36, 0.18);
-    g.fill();
+    const body = (top, side) => {
+      g.fillStyle = side;
+      g.beginPath();
+      g.roundRect(x, y + 0.06, p.w, 0.44, 0.22);
+      g.fill();
+      g.fillStyle = top;
+      g.beginPath();
+      g.roundRect(x, y, p.w, 0.36, 0.18);
+      g.fill();
+    };
+    body(Art.BOARD.paddle, Art.BOARD.paddleSide);
+    // Dugi reket je obojen, a boja se povlaci prema sredini kako mu istjece vrijeme. Zadnje 3 sekunde trepce.
+    const left = s.fx.long;
+    if (left > 0 && (left > 3 || Math.floor(left * 6) % 2)) {
+      const half = (p.w / 2) * clamp(left / CFG.longTime, 0, 1);
+      g.save();
+      g.beginPath();
+      g.rect(mid - half, y - 0.1, half * 2, 0.8);
+      g.clip();
+      body(Art.COLORS.L, "#a4500f");
+      g.restore();
+    }
     g.strokeStyle = "rgba(90,48,14,0.35)";
     g.lineWidth = 0.03;
     g.beginPath();
@@ -371,11 +385,6 @@
     g.moveTo(x + 0.4, y + 0.26);
     g.lineTo(x + p.w - 0.2, y + 0.26);
     g.stroke();
-    if (s.fx.long > 0) {
-      g.fillStyle = Art.COLORS.L;
-      const part = clamp(s.fx.long / CFG.longTime, 0, 1);
-      g.fillRect(mid - (p.w / 2 - 0.3) * part, y + 0.15, (p.w - 0.6) * part, 0.07);
-    }
     if (s.fx.sticky > 0) {
       g.fillStyle = Art.COLORS.S;
       for (let i = 0; i < s.fx.sticky; i++) {
