@@ -2,13 +2,26 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - 0.20.0, blokovi i lopta ubrzavaju i nakon 30. runde
+Vatra: "Da, uvedi ubrzavanje nakon 30. runde. I odmah ga skaliraj tako da meni ide full brzo i blokovi i lopta."
+- **Blokovi: maknuta je granica, tempo ostaje isti** (0,28 po rundi). U 62. rundi, gdje je Vatra, padaju 18,2 polja/s umjesto
+  9, dakle dvostruko brže. Predložio sam upola blaže; htio je punu brzinu odmah.
+- **Lopta: od 30. do 60. runde s 20 na 30 polja/s**, uz ubrzanje unutar runde do 37,5. Granica
+  od 30 je moj izbor, nije ugađana na Vatri; dalje ubrzavaju samo blokovi (`ballLateFrom`, `ballLatePerRound`, `ballMax`).
+- **Partija sad ima kraj, a jedna loša runda još nije kraj.** Bot s ljudskom zadrškom (0,25 s da odluči, 0,09 s po pritisku) od 62.
+  runde: po starom je 16 od 20 partija preživjelo još 30 rundi, sad nijedna, a u prosjeku izdrži desetak. Zid od 18 blokova
+  na ostatku od 40 polja završi partiju u 16 od 60 slučajeva (prije 3), a na praznoj ploči u 2 od 60 (prije nijedan).
+- **Brža lopta sama ne otežava:** isti bot izgubi 2,1 loptu po rundi umjesto 0,8, ali ostavi 5 polja umjesto 11. Vatra gubi više
+  lopti od bota, pa kod njega može ispasti drukčije; gledati u zapisu.
+- Glazba je ostala na najviše 150 udaraca. Pitanje Vatri: da i ona prati?
+
 ## 2026-12-22 - zapis do 62. runde: partija se sama izvlači
 Ista partija i dalje traje: 62 runde, 65 minuta, 110.480 bodova (0.12.0 do 0.19.2).
 - **Nakon 30. runde šest puta je ostalo 40 i više polja** (runde 36, 43, 44, 55, 56, 58) i svaki put se izvukao. Prije
   pravila o 112 polja takva su ostatka bila tri (43, 51 i 41 polje), a dva su završila partiju.
 - **Slaganje traje jednako** u rundama 31-42 i 43-62 (37-38 s), pa brzina padanja sama ne donosi kraj, kako se nadalo u 0.12.0.
 - **Pojačanja (30-40 hvatanja po vrsti u ovoj partiji):** Proboj je najjači, ostala se međusobno ne razlikuju izvan šuma.
-- Predloženo Vatri, čeka odluku: nakon 30. runde padanje ubrzava i dalje, sporije nego dotad.
+- Odluka: ubrzavanje i nakon 30. runde (0.20.0).
 
 ## 2026-12-22 - 0.19.1, zvuk, glazba i jezik bez riječi
 Vatra: "Poboljšaj kako izgleda Sound i Music on/off te izbor jezika. Trenutno je zbunjujuće. Idemo to napraviti univerzalnije."

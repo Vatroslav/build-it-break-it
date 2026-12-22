@@ -581,3 +581,33 @@ test("bot iz izbornika ponekad promasi, skuplja pojacanja i ne pusta loptu s rek
   assert.ok(got / fell > 0.55, `uhvaceno ${got} od ${fell}`);
   assert.ok(shortest > 0.6, `najkrace drzanje ${shortest} s`);
 });
+
+test("blokovi i lopta ubrzavaju i nakon 30. runde", () => {
+  // sekundi da blok sam padne deset redova
+  const fall = (round) => {
+    const s = G.newGame(1);
+    s.round = round;
+    const from = s.piece.y;
+    let ticks = 0;
+    while (s.piece.y > from - 10) {
+      G.step(s, { acts: [] });
+      ticks++;
+    }
+    return ticks * G.TICK;
+  };
+  // celija u sekundi, prije prvog odbijanja
+  const ball = (round) => {
+    const s = breaking(["O........."]);
+    s.round = round;
+    G.step(s, { acts: [], px: 5, launch: true });
+    const { x, y } = s.balls[0];
+    for (let i = 0; i < 12; i++) G.step(s, { acts: [], px: 5 });
+    return Math.hypot(s.balls[0].x - x, s.balls[0].y - y) / (12 * G.TICK);
+  };
+  assert.ok(Math.abs(ball(16) - 20) < 0.1 && Math.abs(ball(30) - 20) < 0.1, "do 30. runde lopta je kao prije");
+  assert.ok(Math.abs(ball(62) - 30) < 0.1, `lopta u 62. rundi: ${ball(62)}`);
+  assert.ok(ball(45) > ball(30) && ball(60) > ball(45));
+  assert.equal(ball(200).toFixed(3), ball(60).toFixed(3));
+  assert.ok(fall(30) / fall(62) > 1.8, `deset redova: ${fall(30)} s u 30. rundi, ${fall(62)} s u 62.`);
+  assert.ok(fall(90) < fall(62), "padanje nema granice");
+});

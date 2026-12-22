@@ -23,10 +23,17 @@
     lockDelay: 0.5,
     maxLockResets: 15,
     ballBox: 0.24, // pola stranice kvadrata kojim lopta sudara; crta se kao krug polumjera 0.28
-    // Brzina lopte u celijama u sekundi. Raste uglavnom iz runde u rundu, kao i padanje blokova.
+    // Padanje blokova u celijama u sekundi. Nema granice: tu dobar igrac na kraju izgubi.
+    fallStart: 1.1,
+    fallPerRound: 0.28,
+    // Brzina lopte u celijama u sekundi. Raste uglavnom iz runde u rundu, kao i padanje blokova. Do
+    // ballTop dode u 16. rundi, a od runde ballLateFrom opet ubrzava i u 60. dode do ballMax.
     ballStart: 10,
     ballPerRound: 0.7,
     ballTop: 20,
+    ballLateFrom: 30,
+    ballLatePerRound: 1 / 3,
+    ballMax: 30,
     ballPerHit: 1.01, // svako odbijanje od reketa, do kraja runde ili do gubitka lopte
     ballHitTop: 1.25,
     paddleY: 18.5,
@@ -212,7 +219,7 @@
     }
   }
 
-  const gravity = (s) => Math.min(1.1 + 0.28 * (s.round - 1), 9);
+  const gravity = (s) => CFG.fallStart + CFG.fallPerRound * (s.round - 1);
 
   function buildStep(s, inp) {
     for (const a of inp.acts || []) {
@@ -278,7 +285,10 @@
     s.balls = [{ x: s.paddle.x, y: CFG.paddleY - CFG.ballBox, vx: 0, vy: -1, sp: 1, stuck: true, off: 0.35 }];
   }
 
-  const ballSpeed = (s, b) => Math.min(CFG.ballStart + CFG.ballPerRound * (s.round - 1), CFG.ballTop) * b.sp;
+  function ballPace(s) {
+    const late = Math.max(0, s.round - CFG.ballLateFrom) * CFG.ballLatePerRound;
+    return Math.min(Math.min(CFG.ballStart + CFG.ballPerRound * (s.round - 1), CFG.ballTop) + late, CFG.ballMax);
+  }
 
   function aim(b, off) {
     const a = Math.max(-1, Math.min(1, off)) * CFG.maxAngle;
@@ -510,7 +520,7 @@
 
   function moveBall(s, b) {
     const Q = CFG.ballBox;
-    const step = ballSpeed(s, b) * TICK;
+    const step = ballPace(s) * b.sp * TICK;
     const prevY = b.y;
     moveAxis(s, b, "x", b.vx * step);
     if (b.x < Q || b.x > W - Q) {
@@ -755,7 +765,7 @@
 
   const api = {
     W, H, LIMIT, TICK, KINDS, CFG,
-    newGame, step, shapeCells, pieceCells, ghostY, fits, countBricks, room, loose, destroy, multiplier, gravity, startBreak, upgrade,
+    newGame, step, shapeCells, pieceCells, ghostY, fits, countBricks, room, loose, destroy, multiplier, gravity, ballPace, startBreak, upgrade,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.TAGame = api;

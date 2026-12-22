@@ -140,7 +140,7 @@ function makeDemoBot(seed) {
       px = s.paddle.x;
       v = 0;
     }
-    const speed = Math.min(CFG.ballStart + CFG.ballPerRound * (s.round - 1), CFG.ballTop);
+    const speed = G.ballPace(s);
     const down = s.balls.filter((b) => b.vy > 0 && !b.stuck).sort((a, b) => b.y - a.y)[0];
     const stuck = s.balls.find((b) => b.stuck);
     const gift = prize(s);
