@@ -2,6 +2,18 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - osjećaj ruba smrti ostaje, brojke se ne diraju
+Vatra: "u tetris dijelu stalno imam osjećaj da sam na rubu smrti pa se u arkanoid dijelu žurim uništiti što više
+toga - i to je dobro."
+- **To je ono što igra treba čuvati:** strah u slaganju daje razlog za žurbu u razbijanju. Promjena koja slaganje
+  učini opuštenim ili ostatak zida nevažnim kvari igru, i kad je po brojkama uravnotežena.
+- **Zapis (31 runda, partija još traje, od 10. runde na 0.13.0):** najbliže kraju bio je u 23. rundi, kad je od 112
+  polja ostalo 43. S punih 22 bloka idući bi zid imao 131 od 140 polja; pravilo iz 0.12.0 dalo ih je 17, pa 111. Taj je zid
+  očistio cijeli.
+- **Od 0.13.0 ne hvata više pojačanja nego prije:** 4,0 po rundi na zidu od 80 polja naviše, prema 4,4 u 0.8.0.
+- **Od 30. runde igra više ne postaje teža:** blokova je najviše od 13. runde, lopta je najbrža od 16., a blok od 30.
+  Je li partija bez kraja, još se ne zna. Ako bude, prvo pustiti da padanje ubrzava i dalje (granica 9 u `gravity`).
+
 ## 2026-12-22 - 0.13.0, pojačanje je u jednom polju
 Vatra: "Umjesto da powerup stalno 'bježi' u preostale nerazbijene blokove jednog tetromino, neka ostaje u tom
 bloku u kojem se pojavio, pa da ga dobijem makar razbio samo njega."
