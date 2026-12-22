@@ -528,3 +528,31 @@ test("razmak do crte broji samo polozeni zid", () => {
   s.grid[11][7] = { k: "O", id: 2 };
   assert.equal(G.room(s), G.LIMIT - 12);
 });
+
+test("bot iz izbornika ponekad promasi, a loptu na reketu ne pusta odmah", () => {
+  const { makeDemoBot } = require("../bot.js");
+  let hits = 0;
+  let lost = 0;
+  let shortest = Infinity;
+  for (let seed = 1; seed <= 6; seed++) {
+    const s = G.newGame(seed);
+    const bot = makeDemoBot(seed);
+    const since = new Map();
+    while (s.phase !== "over" && s.round < 9) {
+      G.step(s, bot(s));
+      if (s.phase !== "break") since.clear();
+      for (const e of s.events) {
+        if (e.type === "paddle") hits++;
+        if (e.type === "lost") lost++;
+      }
+      for (const b of s.phase === "break" ? s.balls : []) {
+        if (b.stuck && !since.has(b)) since.set(b, s.tick);
+        if (b.stuck || !since.has(b)) continue;
+        shortest = Math.min(shortest, (s.tick - since.get(b)) * G.TICK);
+        since.delete(b);
+      }
+    }
+  }
+  assert.ok(lost / (hits + lost) > 0.02 && lost / (hits + lost) < 0.12, `${lost} od ${hits + lost}`);
+  assert.ok(shortest > 0.6, `najkrace drzanje ${shortest} s`);
+});

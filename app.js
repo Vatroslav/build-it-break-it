@@ -1324,7 +1324,7 @@
 
   function newDemo() {
     const seed = (Math.random() * 4294967296) >>> 0;
-    demo = { s: G.newGame(seed), bot: window.TABot.makeBot(seed, 0.8), acc: 0 };
+    demo = { s: G.newGame(seed), bot: window.TABot.makeDemoBot(seed), acc: 0 };
     // krece od drugog razbijanja, da se odmah ima sto vidjeti
     for (let i = 0; i < 20000 && !(demo.s.phase === "break" && demo.s.round === 2); i++) G.step(demo.s, demo.bot(demo.s));
   }

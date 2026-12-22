@@ -24,7 +24,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 | `strings.js` | sav tekst, oba jezika |
 | `dev.js` | dev konzola, prijava buga i slanje zapisa partija, samo na localhostu |
 | `stats.js` | što se o partiji zapisuje |
-| `bot.js`, `tools/measure.js` | bot (igra i u pozadini početnog izbornika) i mjerenje tempa (`npm run measure`; proba drugih brojki: `node tools/measure.js 40 giftsPerBag=3`) |
+| `bot.js`, `tools/measure.js` | bot za mjerenje (`makeBot`), bot u pozadini izbornika (`makeDemoBot`) i mjerenje tempa (`npm run measure`; proba drugih brojki: `node tools/measure.js 40 giftsPerBag=3`) |
 | `tools/gifts.js` | koliko koje pojačanje sruši; proba drugih brojki: `node tools/gifts.js 40 pierceRows=3` |
 | `tools/replay.js` | ponavljanje prijave buga |
 
