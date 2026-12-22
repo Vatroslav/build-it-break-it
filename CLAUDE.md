@@ -28,6 +28,8 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 ## Pokretanje i provjera
 - `python serve.py 8811` pa http://localhost:8811. Testovi: `npm test`.
 - Verzija je u `package.json`.
+- Mobitel: Vatra ga isprobava tek kad se igra objavi (22.12.2026.). Preko kućnog Wi-Fi-ja mu se nije otvorila,
+  uzrok nije tražen. Dotad je mobitel provjeren samo u emulaciji. Prije objave treba vlastito ime (Tetris je zaštićen).
 - Nakon izmjene: testovi, partija u pregledniku na širini desktopa i mobitela, konzola bez grešaka.
 
 ## Prijava buga
