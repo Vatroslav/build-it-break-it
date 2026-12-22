@@ -525,13 +525,6 @@
       g.translate(jolt(83, 0), jolt(97, 2));
     }
     g.translate(0, Math.round(fx.bump * view.cell * view.dpr) / view.dpr);
-    // balvan oko kojeg se ploca okrece
-    const midY = view.by + (H / 2) * view.cell;
-    const out = RIM + 0.8;
-    const wide = (W + 2 * out) * view.cell;
-    const high = 1.15 * view.cell;
-    g.drawImage(Art.log(wide * view.dpr, high * view.dpr), view.bx - out * view.cell, midY - high / 2, wide, high);
-
     const flipping = s.phase === "toBreak" || s.phase === "toBuild";
     let upright = s.phase === "build" || s.phase === "over";
     if (flipping) {

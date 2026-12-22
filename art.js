@@ -148,69 +148,6 @@
     return cv;
   }
 
-  // Balvan oko kojeg se ploca okrece; w i h u pikselima ekrana
-  let trunk = null;
-  function log(w, h) {
-    w = Math.round(w);
-    h = Math.round(h);
-    if (trunk && trunk.width === w && trunk.height === h) return trunk;
-    const cv = (trunk = document.createElement("canvas"));
-    cv.width = w;
-    cv.height = h;
-    const g = cv.getContext("2d");
-    let seed = 4711;
-    const rnd = (a, b) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
-    // obris: malo neravan valjak
-    const wave = (x) => h * (0.03 + 0.018 * Math.sin(x / h * 1.7) + 0.012 * Math.sin(x / h * 4.1 + 1));
-    const cut = h * 0.17; // polumjer presjeka na kraju
-    g.beginPath();
-    g.moveTo(cut, wave(0));
-    for (let x = cut; x <= w - cut; x += 2) g.lineTo(x, wave(x));
-    g.ellipse(w - cut, h / 2, cut, h * 0.47, 0, -Math.PI / 2, Math.PI / 2);
-    for (let x = w - cut; x >= cut; x -= 2) g.lineTo(x, h - wave(x + 40));
-    g.ellipse(cut, h / 2, cut, h * 0.47, 0, Math.PI / 2, Math.PI * 1.5);
-    g.save();
-    g.clip();
-    g.fillStyle = "#6a4c32";
-    g.fillRect(0, 0, w, h);
-    // ispucala kora: kratke pukotine uzduz debla
-    for (let i = 0; i < (w / h) * 34; i++) {
-      const x = rnd(-0.3, w / h) * h;
-      const y = rnd(0.04, 0.96) * h;
-      const len = rnd(0.25, 0.95) * h;
-      const thick = rnd(0.015, 0.05) * h;
-      g.fillStyle = i % 3 ? "rgba(26,14,6,0.5)" : "rgba(214,170,118,0.2)";
-      g.beginPath();
-      g.moveTo(x, y);
-      g.quadraticCurveTo(x + len / 2, y - thick + rnd(-0.03, 0.03) * h, x + len, y);
-      g.quadraticCurveTo(x + len / 2, y + thick, x, y);
-      g.fill();
-    }
-    // oblina: svjetlo odozgo
-    const round = g.createLinearGradient(0, 0, 0, h);
-    round.addColorStop(0, "rgba(255,226,180,0.05)");
-    round.addColorStop(0.22, "rgba(255,226,180,0.24)");
-    round.addColorStop(0.5, "rgba(20,10,4,0)");
-    round.addColorStop(1, "rgba(14,7,2,0.72)");
-    g.fillStyle = round;
-    g.fillRect(0, 0, w, h);
-    g.restore();
-    // Balvan gledamo malo slijeva: presjek s godovima vidi se samo na lijevom kraju, desni je zaobljena kora.
-    const rings = (r, color) => {
-      g.beginPath();
-      g.ellipse(cut, h / 2, cut * r, h * 0.47 * r, 0, 0, 7);
-      if (!color) return g.stroke();
-      g.fillStyle = color;
-      g.fill();
-    };
-    rings(1, "#2c1b0e");
-    rings(0.88, WOOD);
-    g.strokeStyle = "rgba(110,64,24,0.65)";
-    g.lineWidth = Math.max(1, h * 0.022);
-    for (const r of [0.62, 0.38, 0.14]) rings(r);
-    return cv;
-  }
-
   // Komadic koji odleti kad blok pukne: iver uzduz goda
   function splinter(g, d) {
     g.beginPath();
@@ -372,5 +309,5 @@
     }
   }
 
-  root.TAArt = { COLORS, INK, FUSE, WOOD, BOARD, brick, maskOf, ink, log, glyph, miniPiece, mix, logo, icon, splinter, paint };
+  root.TAArt = { COLORS, INK, FUSE, WOOD, BOARD, brick, maskOf, ink, glyph, miniPiece, mix, logo, icon, splinter, paint };
 })(window);

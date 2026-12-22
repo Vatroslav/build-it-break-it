@@ -17,7 +17,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 |---|---|
 | `game.js` | pravila, bez ijednog dodira sa stranicom; isti seed i isti potezi daju istu partiju. Brojke za ugađanje su u `CFG` |
 | `app.js` | crtanje, izbornik, kontrole, pauza, spremanje |
-| `art.js` | izgled blokova, balvan, logo i ikona |
+| `art.js` | izgled blokova, logo i ikona |
 | `synth.js` | instrumenti; na njima sviraju i glazba i zvukovi igre |
 | `audio.js`, `music.js` | zvukovi igre; glazba (note, tempo po rundi, prijelazi) |
 | `scores.js` | popis rekorda |
