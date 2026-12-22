@@ -63,6 +63,7 @@
     shards: [], pending: [], rings: [], texts: [], bolts: [], sparks: [],
     trails: new Map(), trauma: 0, stop: 0, paddleHit: 0, banner: null, heat: Array(H).fill(0), lockFlash: [],
     // Zid koji se zatvara: celija -> komad u letu. Pravila su ga vec pomaknula, ovo je samo prikaz.
+    pulse: 0, beat: 0, since: 0,
     slide: new Map(), hit: [0, 0], landed: 0, bump: 0, bumpV: 0, lit: Array(H).fill(false),
   };
   // Eksplozija komad gurne dolje (KICK), a on onda "padne" natrag gore (PULL), sve u celijama i sekundama.
@@ -73,7 +74,7 @@
     for (const k of ["shards", "pending", "rings", "texts", "bolts", "sparks", "lockFlash"]) fx[k] = [];
     fx.trails.clear();
     fx.slide.clear();
-    fx.trauma = fx.stop = fx.landed = fx.bump = fx.bumpV = 0;
+    fx.trauma = fx.stop = fx.landed = fx.bump = fx.bumpV = fx.pulse = fx.beat = 0;
     fx.banner = null;
   }
 
@@ -132,8 +133,14 @@
       g.fillStyle = "#1a1a1d";
       for (let x = 1; x < W; x++) g.fillRect(x - 0.015, 0, 0.03, H);
       const y = H - LIMIT;
-      g.fillStyle = "#6d3a34";
-      for (let x = 0.1; x < W; x += 0.5) g.fillRect(x, y - 0.025, 0.3, 0.05);
+      const p = fx.pulse;
+      if (p > 0.01) {
+        g.fillStyle = `rgba(255,84,62,${0.09 * p})`;
+        g.fillRect(0, 0, W, y);
+      }
+      const thick = 0.05 + 0.1 * p;
+      g.fillStyle = Art.mix("#6d3a34", "#ff6a52", Math.min(1, p * 1.2));
+      for (let x = 0.1; x < W; x += 0.5) g.fillRect(x, y - thick / 2, 0.3, thick);
     }
 
     // svjetla u okviru pokazuju red s fitiljem
@@ -926,6 +933,28 @@
     }
   }
 
+  // Crta kuca kad je zid blizu nje, sve jace i brze. Broji se polozeni zid, ne blok koji pada.
+  // Po redovima do crte: [sekundi izmedu otkucaja, jacina]
+  const BEATS = [[0.58, 1], [0.58, 1], [0.75, 0.8], [0.95, 0.55], [1.15, 0.35]];
+
+  function updatePulse(dt) {
+    const beat = s.phase === "build" && BEATS[Math.max(0, G.room(s))];
+    if (!beat) {
+      fx.pulse = fx.beat = 0;
+      return;
+    }
+    fx.beat -= dt;
+    fx.since += dt;
+    if (fx.beat <= 0) {
+      fx.beat = beat[0];
+      fx.since = 0;
+      sound("heart", beat[1]);
+    }
+    // dva udarca, drugi slabiji, u istom trenutku kad i zvuk
+    const hit = (at) => (fx.since < at ? 0 : Math.exp(-9 * (fx.since - at)));
+    fx.pulse = beat[1] * Math.min(1, 0.2 + hit(0) + 0.7 * hit(0.17));
+  }
+
   function updateFx(dt) {
     const move = (list, g) => {
       for (const q of list) {
@@ -957,6 +986,7 @@
       fx[k] = fx[k].filter((q) => q.life > 0);
     }
     updateWall(dt);
+    updatePulse(dt);
     fx.trauma = Math.max(0, fx.trauma - 1.7 * dt);
     fx.paddleHit = Math.max(0, fx.paddleHit - 8 * dt);
     if (fx.banner && (fx.banner.life -= dt) <= 0) fx.banner = null;

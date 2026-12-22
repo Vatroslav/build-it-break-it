@@ -299,6 +299,13 @@
     return n;
   }
 
+  // Koliko je praznih redova izmedu najviseg polozenog bloka i crte
+  function room(s) {
+    let top = H;
+    while (top > 0 && !s.grid[top - 1].some(Boolean)) top--;
+    return LIMIT - top;
+  }
+
   const multiplier = (s) => Math.min(1 + Math.floor(s.chain / 5), 5);
 
   // Makne jednu celiju. Dar pada s celijom na kojoj je znak, ma koliko od bloka jos stajalo.
@@ -736,7 +743,7 @@
 
   const api = {
     W, H, LIMIT, TICK, KINDS, CFG,
-    newGame, step, shapeCells, pieceCells, ghostY, fits, countBricks, loose, destroy, multiplier, gravity, startBreak, upgrade,
+    newGame, step, shapeCells, pieceCells, ghostY, fits, countBricks, room, loose, destroy, multiplier, gravity, startBreak, upgrade,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.TAGame = api;

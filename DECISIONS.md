@@ -2,14 +2,23 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - 0.15.0, puls crte i krhotine na logu
+- **Crta kuca kad je zid blizu nje,** uz tihi otkucaj srca (Vatra: "Može, dodaj."). Počinje na 4 reda do crte, a na zadnjem
+  je najbrže i najjače. Broji se položeni zid, ne blok koji pada, i samo u slaganju. Brojke su `BEATS` u `app.js`.
+- Prag je izabran mjerenjem na botu: od 12. runde 4 reda ili manje do crte ima 28 % položenih blokova, do 5. runde 6 %.
+  S pragom od 6 redova to bi bila polovica blokova i kucanje bi postalo pozadina.
+- **Krhotine su ipak na logu:** Vatra ih je prvo odbio jer je mislio da blokovi otpadaju kao prije, pa vidio da se u igri
+  raspadaju na sitne dijelove. Oblik je isti kao u igri, a boje su od slova A i K koja lopta pogađa.
+- **Ikona BIBI ima boje početnih slova s loga** (Vatra: gornji BI nije odgovarao).
+
 ## 2026-12-22 - 0.14.0, ime, logo, izbornik, rekordi i odbrojavanje
 Vatra: "idemo polish igru: novo ime, logo, main menu, highscore, način prikaza powerupa u nadolazećim blokovima".
 - **Ime je Build It - Break It** (Vatrin prijedlog). Provjereno 22.12.2026. pretragom Steama, itcha, App Storea i
   Google Playa: nema igre s tim imenom. Registar žigova nije provjeren. Najsličnije je "Stack it & Break it" na itchu (2023.,
   mala igra s natjecanja), slično i po ideji. Repo i folder ostaju `tetris-arkanoid`.
 - **BIBI je samo ikona, ne ime:** to ime drže dječje igre (Bibi.Pet, Bibi Blocksberg), a i Netanyahuov je nadimak.
-- **Logo su slova u blokovima iz igre.** Lopta na njemu ima isti trag kao u igri; krhotine oko lopte Vatra je odbio jer
-  takvog efekta u igri nema.
+- **Logo su slova u blokovima iz igre.** Lopta na njemu ima isti trag kao u igri; krhotine oko lopte Vatra je odbio
+  (vraćene u 0.15.0).
 - **Pojačanje u blokovima koji slijede: samo tamni znak, bez naziva.** Vatra: "prikaz powerupa u bloku je dobar. Naziv ispod
   mi je čudan." Znak na svijetlom polju je odbio: "Ne, ružno je." Naziv se vidi kad se pojačanje uhvati i pod Kako se igra.
 - **Rekordi su popis deset najboljih partija na uređaju,** a partija koja traje je na njemu istaknuta i kad je niže
@@ -19,7 +28,7 @@ Vatra: "idemo polish igru: novo ime, logo, main menu, highscore, način prikaza 
   smije namjestiti: na prvi korak ionako skoči tamo gdje je miš.
 - **U pozadini početnog izbornika igra bot,** a pauza ploču skriva, da stanka ne služi za razmišljanje o slaganju.
 - **Nova partija usred partije pita još jednom,** jer stoji tik ispod Nastavi. Moj dodatak.
-- Predloženo, nije ugrađeno: puls crte kad se zid približi, bolji kraj partije, glazba, upute unutar prve partije.
+- Predloženo, nije ugrađeno: bolji kraj partije, glazba, upute unutar prve partije.
 
 ## 2026-12-22 - osjećaj ruba smrti ostaje, brojke se ne diraju
 Vatra: "u tetris dijelu stalno imam osjećaj da sam na rubu smrti pa se u arkanoid dijelu žurim uništiti što više

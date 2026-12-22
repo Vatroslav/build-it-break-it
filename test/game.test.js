@@ -519,3 +519,12 @@ test("sve sto izbornik trazi po imenu postoji u stranici i u prijevodu", () => {
   for (const [, id] of read("app.js").matchAll(/\$\("(\w+)"\)/g)) assert.ok(html.includes(`id="${id}"`), id);
   for (const [, file] of html.matchAll(/src="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(__dirname, "..", file)), file);
 });
+
+test("razmak do crte broji samo polozeni zid", () => {
+  const s = G.newGame(3);
+  assert.equal(G.room(s), G.LIMIT);
+  s.grid[0][2] = { k: "O", id: 1 };
+  assert.equal(G.room(s), G.LIMIT - 1);
+  s.grid[11][7] = { k: "O", id: 2 };
+  assert.equal(G.room(s), G.LIMIT - 12);
+});

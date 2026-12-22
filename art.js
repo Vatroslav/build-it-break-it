@@ -148,7 +148,7 @@
     g.restore();
   }
 
-  // Gornji red je slozen, a donji upravo razbija lopta; lopta i trag su kao u igri.
+  // Gornji red je slozen, a donji upravo razbija lopta; lopta, trag i krhotine su kao u igri.
   function logo(cv, width) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const gap = 0.42; // razmak medu rijecima, u blokovima
@@ -168,6 +168,25 @@
     const x = 4.03 * px;
     const y = 2.42 * px;
     const u = px * 0.6; // celija igre u mjerilu loga
+    // krhotine od A i K, istog oblika kao kad u igri pukne blok; raspored je uvijek isti
+    let seed = 911;
+    const rnd = (a, b) => a + ((seed = (seed * 16807) % 2147483647) / 2147483647) * (b - a);
+    for (let i = 0; i < 26; i++) {
+      const kind = i % 2 ? "T" : "I";
+      const angle = kind === "T" ? rnd(1.7, 3.3) : rnd(-0.15, 1.45);
+      const far = rnd(0.35, 1.25) * px;
+      const d = rnd(0.08, 0.2) * u;
+      g.save();
+      g.translate(x + Math.cos(angle) * far, y - 0.08 * px + Math.sin(angle) * far * 0.5);
+      g.rotate(rnd(0, 6));
+      g.fillStyle = i % 3 ? COLORS[kind] : mix(COLORS[kind], i % 4 ? "#ffffff" : "#000000", 0.35);
+      g.beginPath();
+      g.moveTo(-d, -d * 0.6);
+      g.lineTo(d, -d * 0.3);
+      g.lineTo(d * 0.2, d);
+      g.fill();
+      g.restore();
+    }
     g.fillStyle = INK;
     for (let i = 1; i <= 10; i++) {
       const f = i / 10;
@@ -180,13 +199,13 @@
     g.globalAlpha = 1;
   }
 
-  // BIBI: kratica imena, za karticu preglednika
+  // BIBI: kratica imena, za karticu preglednika. Slova su u istim bojama kao pocetna slova rijeci na logu.
   function icon(size) {
     const cv = document.createElement("canvas");
     cv.width = cv.height = size;
     const g = cv.getContext("2d");
     const px = size / 2;
-    [["O", "B", 0, 0], ["I", "I", 1, 0], ["Z", "B", 0, 1], ["J", "I", 1, 1]].forEach(([k, ch, x, y]) =>
+    [["I", "B", 0, 0], ["L", "I", 1, 0], ["Z", "B", 0, 1], ["J", "I", 1, 1]].forEach(([k, ch, x, y]) =>
       tile(g, k, ch, (x + 0.5) * px, (y + 0.5) * px, px)
     );
     return cv.toDataURL();

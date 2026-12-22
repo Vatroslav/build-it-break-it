@@ -152,6 +152,13 @@
       if (!ready("lost", 0.1)) return;
       tone(300, 0.45, { type: "triangle", vol: 0.25, to: 90 });
     },
+    heart: (force) => {
+      if (!ready("heart", 0.3)) return;
+      [[0, 1], [0.17, 0.7]].forEach(([at, k]) => {
+        tone(78, 0.13, { type: "sine", vol: 0.34 * force * k, to: 44, at });
+        tone(156, 0.06, { type: "triangle", vol: 0.07 * force * k, to: 80, at }); // da se cuje i na malim zvucnicima
+      });
+    },
     tick: () => ready("tick", 0.2) && tone(880, 0.05, { type: "square", vol: 0.08 }),
     clean: () => {
       if (!ready("clean", 0.2)) return;
