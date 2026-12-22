@@ -4,8 +4,8 @@ Najnovije na vrhu. Odluka, pa razlog.
 
 ## 2026-12-22 - 0.18.0, glazbeni prijelaz dok se ploča okreće
 Vatra: "Prijelaz iz jednog u drugi mod treba imati bolji prijelaz mjuze. Možda neki efekt."
-- **Prije je glazba utihnula,** a novi dio ušao na prvi udarac nakon 0,8 s, često usred takta i mimo udarca ploče. Usred
-  okreta bilo je oko 9 dB tiše nego u igri.
+- **Prije je glazba utihnula,** a novi dio ušao na prvi udarac nakon 0,8 s, često usred takta i mimo udarca ploče. U
+  okretu prema razbijanju bilo je oko 9 dB tiše nego u igri (izmjereno u 12. rundi).
 - **Prema razbijanju napetost raste:** stara glazba gubi basove i ubrzava, marimba i bubnjevi se penju, a na slijetanju
   udari činela.
 - **Prema slaganju popušta:** glazba se zaustavi kao gramofonska ploča, pa se marimba spusti u novi dio.
