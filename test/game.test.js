@@ -529,10 +529,12 @@ test("razmak do crte broji samo polozeni zid", () => {
   assert.equal(G.room(s), G.LIMIT - 12);
 });
 
-test("bot iz izbornika ponekad promasi, a loptu na reketu ne pusta odmah", () => {
+test("bot iz izbornika ponekad promasi, skuplja pojacanja i ne pusta loptu s reketa odmah", () => {
   const { makeDemoBot } = require("../bot.js");
   let hits = 0;
   let lost = 0;
+  let fell = 0;
+  let got = 0;
   let shortest = Infinity;
   for (let seed = 1; seed <= 6; seed++) {
     const s = G.newGame(seed);
@@ -544,6 +546,8 @@ test("bot iz izbornika ponekad promasi, a loptu na reketu ne pusta odmah", () =>
       for (const e of s.events) {
         if (e.type === "paddle") hits++;
         if (e.type === "lost") lost++;
+        if (e.type === "giftDrop") fell++;
+        if (e.type === "gift") got++;
       }
       for (const b of s.phase === "break" ? s.balls : []) {
         if (b.stuck && !since.has(b)) since.set(b, s.tick);
@@ -554,5 +558,6 @@ test("bot iz izbornika ponekad promasi, a loptu na reketu ne pusta odmah", () =>
     }
   }
   assert.ok(lost / (hits + lost) > 0.02 && lost / (hits + lost) < 0.12, `${lost} od ${hits + lost}`);
+  assert.ok(got / fell > 0.55, `uhvaceno ${got} od ${fell}`);
   assert.ok(shortest > 0.6, `najkrace drzanje ${shortest} s`);
 });

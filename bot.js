@@ -120,6 +120,17 @@ function makeDemoBot(seed) {
     return from.length ? from[Math.floor(rnd() * from.length)].x : between(2, W - 2);
   }
 
+  // Najblize pojacanje do kojeg jos stize
+  function prize(s) {
+    let best = null;
+    for (const g of s.gifts) {
+      const t = (CFG.paddleY + 0.2 - g.y) / CFG.giftSpeed;
+      if (t < 0 || Math.abs(g.x - px) - s.paddle.w / 2 > HUMAN.top * 0.7 * t) continue;
+      if (!best || t < best.t) best = { x: g.x, t };
+    }
+    return best;
+  }
+
   return function input(s) {
     if (s.phase !== "break") {
       px = eye = hold = null;
@@ -132,17 +143,28 @@ function makeDemoBot(seed) {
     const speed = Math.min(CFG.ballStart + CFG.ballPerRound * (s.round - 1), CFG.ballTop);
     const down = s.balls.filter((b) => b.vy > 0 && !b.stuck).sort((a, b) => b.y - a.y)[0];
     const stuck = s.balls.find((b) => b.stuck);
+    const gift = prize(s);
+    const half = s.paddle.w / 2;
     let target = px;
     let top = HUMAN.top;
     let launch = false;
 
     if (stuck) {
-      if (!hold || hold.ball !== stuck) hold = { ball: stuck, x: spot(s, stuck), t: 0, rest: between(0.3, 0.7), min: between(0.7, 1.3) };
+      if (!hold || hold.ball !== stuck) hold = { ball: stuck, x: spot(s, stuck), t: 0, n: 1, rest: between(0.3, 0.7), min: between(0.7, 1.3) };
       hold.t += TICK;
+      const n = s.balls.filter((b) => b.stuck).length;
+      if (n > hold.n) hold.min = hold.t + between(0.6, 0.9); // sjela je jos jedna lopta
+      hold.n = n;
       target = hold.x;
       top = 9;
       if (Math.abs(px - hold.x) < 0.15) hold.rest -= TICK;
-      launch = (hold.t > hold.min && hold.rest <= 0) || hold.t > 2.2;
+      launch = hold.t > hold.min && (hold.rest <= 0 || hold.t > 2.2);
+      if (gift && hold.t < 3) {
+        // s loptom na reketu nema zurbe: prvo pokupi pojacanje
+        target = gift.x;
+        top = HUMAN.top * 0.6;
+        launch = false;
+      }
     } else hold = null;
 
     if (down) {
@@ -151,23 +173,33 @@ function makeDemoBot(seed) {
         const slip = rnd() < HUMAN.slip;
         eye = {
           ball: down, wait: between(0.06, 0.2), until: rnd() < HUMAN.late ? between(0.12, 0.26) : 9,
+          dare: between(0.5, 1.05), // koliko riskira zbog pojacanja
           off: between(-0.75, 0.75), guess: between(-1.6, 1.6),
           miss: slip ? (rnd() < 0.5 ? -1 : 1) * between(0.35, 0.9) : 0,
         };
       }
       eye.wait -= TICK;
       if (eye.wait <= 0 && left < eye.until && (!stuck || left < 0.5)) {
-        const half = s.paddle.w / 2;
         // sto je lopta bliza, to je procjena bolja
         target = landing(down) + eye.guess * Math.min(1, left * 1.4) - (eye.miss ? Math.sign(eye.miss) * half + eye.miss : eye.off * half);
         top = HUMAN.top;
         launch = false;
       }
+      if (gift) {
+        const land = landing(down);
+        const apart = Math.abs(land - gift.x) - half * 1.6;
+        // oboje stane na reket, ili se poslije pojacanja stigne vratiti na loptu; inace je lopta vaznija
+        if (apart <= 0) target = Math.max(land - half * 0.8, Math.min(land + half * 0.8, gift.x));
+        else if (gift.t < left && apart < HUMAN.top * eye.dare * (left - gift.t)) target = gift.x;
+      }
     } else {
       eye = null;
       // dok lopta ide gore, polako se vraca prema njoj
       const up = s.balls.find((b) => !b.stuck);
-      if (up && !stuck) {
+      if (gift && !stuck) {
+        target = gift.x;
+        top = HUMAN.top * 0.6;
+      } else if (up && !stuck) {
         target = W / 2 + (up.x - W / 2) * 0.6;
         top = 7;
       }

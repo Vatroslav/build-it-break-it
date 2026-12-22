@@ -4,9 +4,11 @@ Najnovije na vrhu. Odluka, pa razlog.
 
 ## 2026-12-22 - 0.17.0, bot u izborniku igra kao čovjek
 Vatra: "Doradi bota koji igra u main menu da nije nepogrešiv i da sticky ne pušta odmah."
-- **Bot promaši oko 5 % lopti,** 0,75 po rundi (prije 4 od gotovo 10.000). Vatra ih gubi 1,1 po rundi. Greške dolaze iz
+- **Bot promaši 4-5 % lopti,** oko 0,65 po rundi (prije 4 od gotovo 10.000). Vatra ih gubi 1,1 po rundi. Greške dolaze iz
   kašnjenja i krive procjene, a reket ima ubrzanje, pa ne stoji stalno točno ispod lopte. Brojke su `HUMAN` u `bot.js`.
 - **Loptu na reketu drži oko sekunde** (medijan je bio 0,15 s) i prvo je odnese tamo odakle ima što pogoditi.
+- **Skuplja pojačanja** (0.17.1). Vatra: "I bot ignorira skupljanje powerupova. To bi trebao raditi." Hvata ih 73 % umjesto
+  37 %, a Vatra 61 %. Lopta mu je važnija: po pojačanje ide samo ako procijeni da se stigne vratiti, i ponekad se prevari.
 - **Bot za mjerenje je ostao isti,** da se nova mjerenja mogu uspoređivati sa starima.
 
 ## 2026-12-22 - 0.16.0, glazba, novi zvukovi i drvo
