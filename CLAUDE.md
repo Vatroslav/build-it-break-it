@@ -73,4 +73,8 @@ vodi igru bez čekanja na ekran i stane na uvjetu, `TADev.go()` je opet pušta. 
 - Font manji od 1 px ne radi: tekst se crta kroz `inPixels`, ne izravno u mjerilu ćelija.
 - Novi zvuk ili instrument: glasnoću izmjeriti pa upisati u `GAIN` (`audio.js`) ili `MIX` (`music.js`). Claude zvuk ne čuje.
 - Glazba za sljedeći dio računa se unaprijed, na početku prethodnog (`nextMusic`), jer izračun traje dulje od okretanja ploče.
+- Sve što se čuje tijekom okreta (prijelaz, bubnjevi, udarac ploče, novi dio) zakaže se odjednom na početku okreta, po satu
+  zvuka. Trenutak slijetanja je `LANDED` u `app.js`; mijenja li se okret, zvuk ga prati sam.
+- Prijelaz se mjeri bez slušanja tako da se `synth.js`, `audio.js` i `music.js` puste nad `OfflineAudioContext`-om, a okret
+  pozove iz `suspend()`.
 - Kompresor zvuka prvih par desetaka milisekundi stišava; glasnoću mjeriti nakon toga.

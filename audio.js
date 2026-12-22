@@ -60,10 +60,18 @@
       k.whoosh(t, 0.5, 0.09, 5200, 4600, 3);
       for (let i = 0; i < 2 + n; i++) k.mallet(t + i * 0.07, note(i * 2, C4 + 7), 0.17, 0);
     },
-    // bubnjevi najave okretanje, pa ploca sjedne (clunk)
-    flip: (t) => {
+    // Bubnjevi najave okretanje i u ritmu glazbe dovedu do slijetanja (clunk). Prema razbijanju se penju i udvostruce,
+    // prema slaganju se spustaju. land: sekundi do slijetanja, step: sesnaestinka dijela koji dolazi
+    flip: (t, { land, step, up }) => {
       k.whoosh(t + 0.1, 0.8, 0.12, 260, 1100, 0.8, 0.3);
-      for (let i = 0; i < 9; i++) k.conga(t + 0.1 + i * 0.083, 92 + i * 9, 0.05 + i * 0.018, i % 2 ? 0.25 : -0.25);
+      const hits = [];
+      for (let i = up ? 0.5 : 1; land - i * step > 0.08; i += up && i < 3 ? 0.5 : 1) hits.unshift(i * step);
+      hits.forEach((before, i) => {
+        const p = i / (hits.length - 1);
+        k.conga(t + land - before, 92 + 80 * (up ? p : 1 - p), 0.05 + 0.15 * p, i % 2 ? 0.25 : -0.25);
+      });
+      k.as("clunk");
+      sounds.clunk(t + land);
     },
     clunk: (t) => {
       k.boom(t, 118, 40, 0.34, 0.6);

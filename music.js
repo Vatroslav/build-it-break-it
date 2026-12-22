@@ -20,6 +20,7 @@
     menu: { master: -9, mallet: 5.5, pluck: 4.5, bass: -2.5, shaker: 11.5, conga: 11, kick: 10 },
     build: { master: -12.5, mallet: 10, bass: -2, wood: 13, shaker: 13, kick: 8, conga: 17.5 },
     break: { master: -11, mallet: 7, bass: -5.5, kick: 2.5, clap: 19.5, shaker: 10.5, conga: 5.5, pluck: 8 },
+    turn: { master: -11, mallet: 7 },
   };
 
   // ---------- note ----------
@@ -164,9 +165,10 @@
   let ac = null;
   let out = null;
   let tone = null;
+  let live = null; // instrumenti koji sviraju uzivo, samo za prijelaz
   let on = true;
   let hidden = false;
-  let now = null; // {key, src, g, bpm, t0, beat0}
+  let now = null; // {key, src, cut, g, bpm, t0, beat0}
   let ask = 0;
   const done = new Map();
 
@@ -195,45 +197,125 @@
     now.src.stop(ac.currentTime + tau * 8);
   }
 
-  // Pjesma se na novom dijelu ili tempu nastavlja s istog mjesta, na prvom udarcu nakon `gap` sekundi.
-  async function scene(part, round, gap) {
+  function open() {
     ac = root.TAAudio.context();
-    if (!ac) return;
-    if (!out) {
-      out = ac.createGain();
-      out.gain.value = on ? 1 : 0;
-      tone = ac.createBiquadFilter();
-      tone.type = "lowpass";
-      tone.frequency.value = 16000;
-      tone.connect(out).connect(ac.destination);
-    }
+    if (!ac || out) return !!ac;
+    out = ac.createGain();
+    out.gain.value = on ? 1 : 0;
+    tone = ac.createBiquadFilter();
+    tone.type = "lowpass";
+    tone.frequency.value = 16000;
+    tone.connect(out).connect(ac.destination);
+    const to = ac.createGain();
+    to.gain.value = Math.pow(10, MIX.turn.master / 20);
+    to.connect(tone);
+    live = kit(ac, { to, step: 0.13, room: 1.1, seed: 9, mixer: MIX.turn });
+    return true;
+  }
+
+  // attack: koliko brzo se dio otvori
+  function enter(song, t, beat, attack) {
+    beat = ((beat % (BARS * 4)) + BARS * 4) % (BARS * 4);
+    const src = ac.createBufferSource();
+    const cut = ac.createBiquadFilter(); // ne cuje se dok ga prijelaz ne podigne
+    const g = ac.createGain();
+    src.buffer = song.buf;
+    src.loop = true;
+    cut.type = "highpass";
+    cut.frequency.value = 10;
+    g.gain.value = 0;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(1, t + attack);
+    src.connect(cut).connect(g).connect(tone);
+    src.start(t, (beat * 60) / song.bpm);
+    now = { key: song.key, src, cut, g, bpm: song.bpm, t0: t, beat0: beat };
+  }
+
+  // Pjesma se na novom dijelu ili tempu nastavlja s istog mjesta, na prvom udarcu.
+  async function scene(part, round) {
+    if (!open()) return;
     const my = ++ask;
-    if (gap) fade(0.16); // prije okretanja glazba utihne, bubnjevi iz audio.js popune prazninu
-    const { key, bpm, buf } = await prepare(part, round);
-    if (my !== ask || (now && now.key === key && !gap)) return;
-    const from = ac.currentTime + 0.04;
-    let t = from + (gap || 0);
+    const song = await prepare(part, round);
+    if (my !== ask || (now && now.key === song.key)) return;
+    let t = ac.currentTime + 0.04;
     let beat = 0;
     if (now) {
       beat = Math.ceil(beatAt(t) - 0.02);
-      t = Math.max(from, now.t0 + ((beat - now.beat0) * 60) / now.bpm);
-      if (!gap) fade(0.12);
+      t = Math.max(t, now.t0 + ((beat - now.beat0) * 60) / now.bpm);
+      fade(0.12);
     }
-    beat %= BARS * 4;
-    const src = ac.createBufferSource();
-    const g = ac.createGain();
-    src.buffer = buf;
-    src.loop = true;
-    g.gain.value = 0;
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(1, t + 0.03);
-    src.connect(g).connect(tone);
-    src.start(t, (beat * 60) / bpm);
-    now = { key, src, g, bpm, t0: t, beat0: beat };
+    enter(song, t, beat, 0.03);
+  }
+
+  // ---------- prijelaz dok se ploca okrece ----------
+
+  const PENTA = [0, 2, 4, 7, 9]; // C-dur pentatonika, ista kao u zvukovima igre
+  const ladder = (n) => 60 + 12 * Math.floor(n / 5) + PENTA[n % 5];
+
+  // Prema razbijanju stara glazba gubi basove i ubrzava, tocno toliko da joj udarac padne na slijetanje.
+  function windUp(t0, t) {
+    const { src, cut, g } = now;
+    const beat = beatAt(t0);
+    const left = ((t - t0) * now.bpm) / 60;
+    const want = Math.ceil((beat + left * 1.12) * 2) / 2 - beat;
+    src.playbackRate.setValueAtTime(1, t0);
+    src.playbackRate.linearRampToValueAtTime((2 * want) / left - 1, t);
+    cut.frequency.setValueAtTime(20, t0);
+    cut.frequency.exponentialRampToValueAtTime(900, t);
+    g.gain.linearRampToValueAtTime(0.55, t);
+    g.gain.linearRampToValueAtTime(0, t + 0.02);
+    src.stop(t + 0.05);
+  }
+
+  // Prema slaganju se zaustavi kao ploca na gramofonu.
+  function windDown(t0, t) {
+    const { src, g } = now;
+    const end = t0 + (t - t0) * 0.75;
+    src.playbackRate.setValueAtTime(1, t0);
+    src.playbackRate.linearRampToValueAtTime(0.05, end);
+    g.gain.setValueAtTime(1, t0 + (end - t0) * 0.7);
+    g.gain.linearRampToValueAtTime(0, end);
+    src.stop(end + 0.05);
+  }
+
+  // Niz preko marimbe vodi do slijetanja, vec u tempu dijela koji dolazi.
+  function bridge(part, t0, t, step) {
+    const up = part === "break";
+    const n = up ? Math.floor((t - t0 - 0.05) / step) : 4;
+    live.as("mallet");
+    for (let i = n; i > 0; i--)
+      live.mallet(t - i * step, ladder(up ? 9 - i : 4 + i), 0.12 + 0.08 * (1 - i / n), (up ? -0.4 : 0.4) * (i / n));
+    for (const m of up ? [57, 69, 76, 81] : [57, 69]) live.mallet(t, m, 0.16, 0);
+    if (!up) return;
+    live.as("whoosh");
+    live.whoosh(t0, t - t0, 0.22, 500, 6500, 1.1, (t - t0) * 0.96);
+    live.whoosh(t, 1.5, 0.18, 5200, 3000, 0.5, 0.002, "highpass"); // cinela
+  }
+
+  // Ploca se okrece i sjedne za `land` sekundi. Tad novi dio krene od pocetka svoje sljedece fraze.
+  async function turn(part, round, land) {
+    if (!open()) return;
+    const my = ++ask;
+    const bpm = tempo(part, round);
+    const t0 = ac.currentTime;
+    const t = t0 + land;
+    const phrase = now ? (Math.floor(Math.max(0, beatAt(t0)) / 32) + 1) * 32 : 0;
+    if (now) {
+      now.g.gain.cancelScheduledValues(t0);
+      now.g.gain.setValueAtTime(1, t0);
+      if (part === "break") windUp(t0, t);
+      else windDown(t0, t);
+    }
+    bridge(part, t0, t, 15 / bpm);
+    const song = await prepare(part, round);
+    if (my !== ask) return;
+    // dio koji jos nije bio izracunat ude na prvi sljedeci takt
+    const late = Math.max(0, Math.ceil(((ac.currentTime + 0.02 - t) * bpm) / 240));
+    enter(song, t + (late * 240) / bpm, phrase + late * 4, 0.004);
   }
 
   root.TAMusic = {
-    scene, prepare, tempo, render, layer,
+    scene, turn, prepare, tempo, render, layer,
     stop(tau) {
       ask++;
       fade(tau || 0.5);

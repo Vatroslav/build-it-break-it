@@ -338,6 +338,8 @@
     g.fillRect(cx - hw * near.k, flipped ? edgeY - thick : edgeY, 2 * hw * near.k, thick);
   }
 
+  const LANDED = 0.7; // dio okretanja nakon kojeg ploca sjedne
+
   // Kut okretanja 0..PI, sa zastojem na pocetku i odskokom na kraju
   function flipAngle(p) {
     const t = clamp((p - 0.1) / 0.62, 0, 1);
@@ -725,12 +727,15 @@
         for (let x = 0; x <= W; x += 0.5) sparks(x, s.phase === "break" ? r + 0.5 : H - 0.5 - r, 2, Art.FUSE, 6);
     }
     if (e.type === "flip") {
-      sound("flip");
       fx.slide.clear();
       clunked = false;
       if (e.to === "break") banner(T().roundN(s.round), 1.1);
-      // novi dio krene kad ploca sjedne; broj runde se povecava tek na kraju okretanja
-      if (!quiet) Music.scene(e.to, s.round + (e.to === "build" ? 1 : 0), 0.8);
+      // Sve do slijetanja je zakazano odjednom, da udarac ploce i novi dio glazbe padnu u isti tren.
+      // Broj runde se povecava tek na kraju okretanja.
+      const round = s.round + (e.to === "build" ? 1 : 0);
+      const land = LANDED * CFG.flipTicks * TICK + Math.max(0, fx.stop);
+      sound("flip", { land, step: 15 / Music.tempo(e.to, round), up: e.to === "break" });
+      if (!quiet) Music.turn(e.to, round, land);
     }
     if (e.type === "launch") sound("launch");
     if (e.type === "wall") sound("wall");
@@ -1283,9 +1288,8 @@
     if (hooks.step) hooks.step(s);
     for (const e of s.events) onEvent(e);
     if (s.phase === "break" && s.time < 5.01 && Math.ceil(before) !== Math.ceil(s.time)) sound("tick");
-    if (!clunked && (s.phase === "toBreak" || s.phase === "toBuild") && 1 - s.wait / CFG.flipTicks > 0.7) {
+    if (!clunked && (s.phase === "toBreak" || s.phase === "toBuild") && 1 - s.wait / CFG.flipTicks > LANDED) {
       clunked = true;
-      sound("clunk");
       fx.trauma = Math.max(fx.trauma, 0.5);
     }
     if (phase !== s.phase) {
