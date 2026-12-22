@@ -4,6 +4,7 @@
   const G = window.TAGame;
   const Art = window.TAArt;
   const Snd = window.TAAudio;
+  const Music = window.TAMusic;
   const Scores = window.TAScores;
   const { W, H, LIMIT, TICK, CFG } = G;
   const $ = (id) => document.getElementById(id);
@@ -32,6 +33,7 @@
 
   let lang = store.get("lang", "hr") === "en" ? "en" : "hr";
   let muted = store.get("muted", false) === true;
+  let musicOn = store.get("music", true) === true;
   // Do 0.14.0 se pamtio samo najbolji broj bodova.
   const oldBest = Number(store.get("best", 0)) || 0;
   let scores = store.get("scores", null) || (oldBest ? [{ id: "old", score: oldBest }] : []);
@@ -63,7 +65,7 @@
     shards: [], pending: [], rings: [], texts: [], bolts: [], sparks: [],
     trails: new Map(), trauma: 0, stop: 0, paddleHit: 0, banner: null, heat: Array(H).fill(0), lockFlash: [],
     // Zid koji se zatvara: celija -> komad u letu. Pravila su ga vec pomaknula, ovo je samo prikaz.
-    pulse: 0, beat: 0, since: 0,
+    pulse: 0, beat: 0, count: null, since: 9,
     slide: new Map(), hit: [0, 0], landed: 0, bump: 0, bumpV: 0, lit: Array(H).fill(false),
   };
   // Eksplozija komad gurne dolje (KICK), a on onda "padne" natrag gore (PULL), sve u celijama i sekundama.
@@ -120,11 +122,12 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, board.width, board.height);
     g.setTransform(c, 0, 0, c, RIM * c, RIM * c);
-    g.fillStyle = "#232326";
+    g.fillStyle = Art.BOARD.frame;
     g.beginPath();
     g.roundRect(-RIM, -RIM, W + 2 * RIM, H + 2 * RIM, 0.3);
     g.fill();
-    g.fillStyle = "#38383c";
+    drawGrain(g);
+    g.fillStyle = Art.BOARD.top;
     g.fillRect(-RIM + 0.3, -RIM, W + 2 * RIM - 0.6, 0.05);
     g.fillStyle = "#101012";
     g.fillRect(0, 0, W, H);
@@ -154,6 +157,24 @@
     drawBricks(g, c, up);
   }
 
+  // Godovi na okviru ploce
+  function drawGrain(g) {
+    g.strokeStyle = "rgba(12,6,2,0.35)";
+    g.lineWidth = 0.025;
+    g.beginPath();
+    for (const d of [0.09, 0.17, 0.24]) {
+      g.moveTo(-RIM + d, -RIM + d * 1.4);
+      g.lineTo(-RIM + d, H + RIM - d);
+      g.moveTo(W + d, -RIM + d);
+      g.lineTo(W + d, H + RIM - d * 1.4);
+      g.moveTo(0, -RIM + d);
+      g.lineTo(W, -RIM + d);
+      g.moveTo(0, H + d);
+      g.lineTo(W, H + d);
+    }
+    g.stroke();
+  }
+
   const lag = (cell) => (fx.slide.has(cell) ? fx.slide.get(cell).d : 0);
   // Mjesto reda s fitiljem, na cijeli piksel.
   const brickY = (r, up, px) => rowY(r, up) + (up ? 0 : Math.round(lag(s.grid[r][0]) * px) / px);
@@ -175,14 +196,8 @@
       for (let col = 0; col < W; col++) {
         const cell = s.grid[r][col];
         if (!cell) continue;
-        const above = up ? r + 1 : r - 1;
-        const below = up ? r - 1 : r + 1;
-        const mask =
-          (same(above, col, cell.id) ? 1 : 0) |
-          (same(r, col + 1, cell.id) ? 2 : 0) |
-          (same(below, col, cell.id) ? 4 : 0) |
-          (same(r, col - 1, cell.id) ? 8 : 0);
-        const img = Art.brick(cell.k, mask, px);
+        const mask = Art.maskOf((dx, dy) => same(up ? r + dy : r - dy, col + dx, cell.id));
+        const img = Art.brick(cell.k, mask, px, (cell.id * 3 + col + r * 2) % 4);
         const b = fx.slide.get(cell);
         if (b) flying.push([b, img, col, r]);
         else g.drawImage(img, col, rowY(r, up), 1, 1);
@@ -219,13 +234,13 @@
         if (fx.slide.has(cell)) pose(g, fx.slide.get(cell));
         g.translate(col + 0.5, rowY(r, up) + 0.5);
         if (fuseLit(r)) {
-          g.fillStyle = Art.COLORS[cell.k];
+          g.fillStyle = Art.paint(cell.k);
           g.beginPath();
           g.arc(0, 0, 0.4, 0, 7);
           g.fill();
         }
         g.scale(0.68, 0.68);
-        g.fillStyle = g.strokeStyle = "rgba(10,10,11,0.72)";
+        g.fillStyle = g.strokeStyle = Art.ink(cell.k);
         Art.glyph(g, cell.k);
         g.restore();
       }
@@ -251,23 +266,25 @@
       const x1 = has(x + 1, y) ? x + 1 : x + 1 - e;
       const y0 = has(x, y + 1) ? Y : Y + e;
       const y1 = has(x, y - 1) ? Y + 1 : Y + 1 - e;
-      if (!has(x, y + 1)) { g.moveTo(x0, y0); g.lineTo(x1, y0); }
-      if (!has(x, y - 1)) { g.moveTo(x0, y1); g.lineTo(x1, y1); }
-      if (!has(x - 1, y)) { g.moveTo(x0, y0); g.lineTo(x0, y1); }
-      if (!has(x + 1, y)) { g.moveTo(x1, y0); g.lineTo(x1, y1); }
+      // u unutarnjem kutu crta ide jos malo dalje, do crte susjedne celije
+      const past = (dx, dy) => (has(x + dx, y + dy) ? e : 0);
+      if (!has(x, y + 1)) { g.moveTo(x0 - past(-1, 1), y0); g.lineTo(x1 + past(1, 1), y0); }
+      if (!has(x, y - 1)) { g.moveTo(x0 - past(-1, -1), y1); g.lineTo(x1 + past(1, -1), y1); }
+      if (!has(x - 1, y)) { g.moveTo(x0, y0 - past(-1, 1)); g.lineTo(x0, y1 + past(-1, -1)); }
+      if (!has(x + 1, y)) { g.moveTo(x1, y0 - past(1, 1)); g.lineTo(x1, y1 + past(1, -1)); }
       g.stroke();
     }
     g.globalAlpha = 1;
-    for (const [x, y] of cells) {
+    for (const [i, [x, y]] of cells.entries()) {
       if (y >= H) continue;
-      const mask = (has(x, y + 1) ? 1 : 0) | (has(x + 1, y) ? 2 : 0) | (has(x, y - 1) ? 4 : 0) | (has(x - 1, y) ? 8 : 0);
-      g.drawImage(Art.brick(p.k, mask, px), x, rowY(y, true), 1, 1);
+      const mask = Art.maskOf((dx, dy) => has(x + dx, y + dy));
+      g.drawImage(Art.brick(p.k, mask, px, i), x, rowY(y, true), 1, 1);
     }
     if (!p.gift) return;
     g.save();
     g.translate(p.x + 0.5, rowY(p.y, true) + 0.5);
     g.scale(0.68, 0.68);
-    g.fillStyle = g.strokeStyle = "rgba(10,10,11,0.72)";
+    g.fillStyle = g.strokeStyle = Art.ink(p.k);
     Art.glyph(g, p.k);
     g.restore();
   }
@@ -317,7 +334,7 @@
     const near = flipped ? top : bot;
     const edgeY = flipped ? top.y0 : bot.y1;
     const thick = view.cell * 0.75 * Math.abs(sin);
-    g.fillStyle = "#4a4a4f";
+    g.fillStyle = Art.BOARD.edge;
     g.fillRect(cx - hw * near.k, flipped ? edgeY - thick : edgeY, 2 * hw * near.k, thick);
   }
 
@@ -336,14 +353,22 @@
     const y = CFG.paddleY + fx.paddleHit * 0.12;
     const mid = p.x + lead();
     const x = mid - p.w / 2;
-    g.fillStyle = "#77757a";
+    g.fillStyle = Art.BOARD.paddleSide;
     g.beginPath();
     g.roundRect(x, y + 0.06, p.w, 0.44, 0.22);
     g.fill();
-    g.fillStyle = Art.INK;
+    g.fillStyle = Art.BOARD.paddle;
     g.beginPath();
     g.roundRect(x, y, p.w, 0.36, 0.18);
     g.fill();
+    g.strokeStyle = "rgba(90,48,14,0.35)";
+    g.lineWidth = 0.03;
+    g.beginPath();
+    g.moveTo(x + 0.2, y + 0.1);
+    g.lineTo(x + p.w - 0.35, y + 0.1);
+    g.moveTo(x + 0.4, y + 0.26);
+    g.lineTo(x + p.w - 0.2, y + 0.26);
+    g.stroke();
     if (s.fx.long > 0) {
       g.fillStyle = Art.COLORS.L;
       const part = clamp(s.fx.long / CFG.longTime, 0, 1);
@@ -404,7 +429,7 @@
     for (const q of s.gifts) {
       g.save();
       g.translate(q.x, q.y);
-      g.fillStyle = Art.COLORS[q.k];
+      g.fillStyle = Art.paint(q.k);
       g.beginPath();
       g.roundRect(-0.6, -0.38, 1.2, 0.76, 0.38);
       g.fill();
@@ -413,7 +438,7 @@
       g.roundRect(-0.42, -0.33, 0.84, 0.09, 0.04);
       g.fill();
       g.scale(0.66, 0.66);
-      g.fillStyle = g.strokeStyle = "rgba(10,10,11,0.85)";
+      g.fillStyle = g.strokeStyle = Art.ink(q.k);
       Art.glyph(g, q.k);
       g.restore();
     }
@@ -436,11 +461,7 @@
       g.save();
       g.translate(q.x, q.y);
       g.rotate(q.a);
-      g.beginPath();
-      g.moveTo(-q.d, -q.d * 0.6);
-      g.lineTo(q.d, -q.d * 0.3);
-      g.lineTo(q.d * 0.2, q.d);
-      g.fill();
+      Art.splinter(g, q.d);
       g.restore();
     }
     for (const q of fx.sparks) {
@@ -504,12 +525,12 @@
       g.translate(jolt(83, 0), jolt(97, 2));
     }
     g.translate(0, Math.round(fx.bump * view.cell * view.dpr) / view.dpr);
-    // osovina
+    // balvan oko kojeg se ploca okrece
     const midY = view.by + (H / 2) * view.cell;
-    g.fillStyle = "#55555b";
-    const ax = view.cell * (RIM + 0.28);
-    g.fillRect(view.bx - ax, midY - view.cell * 0.4, view.cell * 0.4, view.cell * 0.8);
-    g.fillRect(view.bx + W * view.cell + ax - view.cell * 0.4, midY - view.cell * 0.4, view.cell * 0.4, view.cell * 0.8);
+    const out = RIM + 0.8;
+    const wide = (W + 2 * out) * view.cell;
+    const high = 1.15 * view.cell;
+    g.drawImage(Art.log(wide * view.dpr, high * view.dpr), view.bx - out * view.cell, midY - high / 2, wide, high);
 
     const flipping = s.phase === "toBreak" || s.phase === "toBuild";
     let upright = s.phase === "build" || s.phase === "over";
@@ -585,6 +606,7 @@
     const before = Math.ceil(wait);
     wait -= dt;
     if (wait > 0 && Math.ceil(wait) !== before) sound("tick");
+    if (wait <= 0) Music.muffle(false);
     if (input.dir) input.px = clamp(input.px + input.dir * 17 * dt, 0, W);
     input.acts = [];
     input.launch = false;
@@ -667,13 +689,13 @@
 
   function shatter(k, x, y, n, power) {
     if (fx.shards.length > 700) return;
-    const base = Art.COLORS[k];
+    const base = Art.paint(k);
     for (let i = 0; i < n; i++) {
       fx.shards.push({
         x: x + rnd(0.15, 0.85), y: y + rnd(0.15, 0.85),
         vx: rnd(-1, 1) * power, vy: rnd(-1.1, 0.7) * power,
         a: rnd(0, 6), va: rnd(-12, 12), d: rnd(0.08, 0.22), life: rnd(0.35, 0.8),
-        color: i % 3 ? base : Art.mix(base, i % 2 ? "#ffffff" : "#000000", 0.35),
+        color: i % 3 ? base : Art.WOOD,
       });
     }
   }
@@ -714,6 +736,8 @@
       fx.slide.clear();
       clunked = false;
       if (e.to === "break") banner(T().roundN(s.round), 1.1);
+      // novi dio krene kad ploca sjedne; broj runde se povecava tek na kraju okretanja
+      if (!quiet) Music.scene(e.to, s.round + (e.to === "build" ? 1 : 0), 0.8);
     }
     if (e.type === "launch") sound("launch");
     if (e.type === "wall") sound("wall");
@@ -782,6 +806,7 @@
     }
     if (e.type === "over" && !quiet) {
       sound("over");
+      Music.stop(0.25);
       finish();
     }
   }
@@ -934,19 +959,30 @@
   }
 
   // Crta kuca kad je zid blizu nje, sve jace i brze. Broji se polozeni zid, ne blok koji pada.
-  // Po redovima do crte: [sekundi izmedu otkucaja, jacina]
-  const BEATS = [[0.58, 1], [0.58, 1], [0.75, 0.8], [0.95, 0.55], [1.15, 0.35]];
+  // Po redovima do crte: [udaraca glazbe izmedu otkucaja, jacina]
+  const BEATS = [[1, 1], [1, 1], [2, 0.8], [2, 0.55], [2, 0.35]];
 
   function updatePulse(dt) {
     const beat = s.phase === "build" && BEATS[Math.max(0, G.room(s))];
     if (!beat) {
       fx.pulse = fx.beat = 0;
+      fx.count = null;
       return;
     }
-    fx.beat -= dt;
     fx.since += dt;
-    if (fx.beat <= 0) {
-      fx.beat = beat[0];
+    // srce kuca na udarac glazbe; dok je nema, u istom tempu na svoju ruku
+    const now = Music.beat();
+    let due;
+    if (now !== null && !quiet) {
+      const count = Math.floor(now);
+      due = fx.count !== null && count !== fx.count && count % beat[0] === 0;
+      fx.count = count;
+    } else {
+      fx.beat -= dt;
+      due = fx.beat <= 0;
+      if (due) fx.beat = (beat[0] * 60) / Music.tempo("build", s.round);
+    }
+    if (due) {
       fx.since = 0;
       sound("heart", beat[1]);
     }
@@ -1102,6 +1138,7 @@
     }
     rowsInto($("keys"), touch ? t.touch : t.keys);
     $("btnSound").textContent = muted ? t.soundOff : t.soundOn;
+    $("btnMusic").textContent = musicOn ? t.musicOn : t.musicOff;
     $("btnLang").textContent = t.language;
     if (!$("logo").style.width) Art.logo($("logo"), view.narrow ? Math.min(440, view.w - 44) : clamp(view.w * 0.34, 240, 440));
     const menu = page === "menu";
@@ -1171,6 +1208,7 @@
     setTimeout(() => {
       if (s.phase === "over" && mode === "play") setMode("over");
     }, 1100);
+    setTimeout(() => mode === "over" && Music.scene("menu", 1), 3200);
   }
 
   function start(state) {
@@ -1193,12 +1231,28 @@
     if (fresh || !s || s.phase === "over") start();
     wait = goOn ? 3 : 0;
     if (goOn) sound("tick");
+    playMusic();
+    Music.muffle(goOn);
     document.body.classList.add("slide");
     setMode("play");
   }
 
+  // Dio pjesme i tempo za trenutno mjesto u partiji; sljedeci dio se izracuna unaprijed.
+  function playMusic() {
+    const building = s.phase === "build" || s.phase === "toBuild";
+    const round = s.round + (s.phase === "toBuild" ? 1 : 0);
+    Music.scene(building ? "build" : "break", round);
+    nextMusic();
+  }
+
+  function nextMusic() {
+    if (s.phase === "break" || s.phase === "toBreak") Music.prepare("build", s.round + 1, mode === "play");
+    else Music.prepare("break", s.round, mode === "play");
+  }
+
   function pause() {
     if (mode !== "play" || s.phase === "over") return;
+    Music.muffle(true);
     save();
     setMode("pause");
   }
@@ -1247,6 +1301,7 @@
         input.acts = [];
         input.launch = false;
         mark();
+        nextMusic();
       }
       cursor();
     }
@@ -1474,6 +1529,12 @@
     Snd.setMuted(muted);
     texts();
   });
+  $("btnMusic").addEventListener("click", () => {
+    musicOn = !musicOn;
+    store.set("music", musicOn);
+    Music.setOn(musicOn);
+    texts();
+  });
   $("btnLang").addEventListener("click", () => {
     lang = lang === "hr" ? "en" : "hr";
     store.set("lang", lang);
@@ -1481,7 +1542,16 @@
   });
   addEventListener("resize", layout);
   addEventListener("blur", pause);
-  document.addEventListener("visibilitychange", () => document.hidden && pause());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pause();
+    Music.setHidden(document.hidden);
+  });
+  // Preglednik ne pusta zvuk prije prvog klika ili tipke, pa glazba izbornika krene tada.
+  for (const type of ["pointerdown", "keydown"])
+    addEventListener(type, () => {
+      Snd.wake();
+      if (mode === "start") Music.scene("menu", 1);
+    }, { once: true, capture: true });
   addEventListener("pagehide", save);
 
   // ---------- pocetak ----------
@@ -1533,12 +1603,14 @@
   }
 
   Snd.setMuted(muted);
+  Music.setOn(musicOn);
   $("icon").href = Art.icon(64);
   layout();
   const saved = store.get("run", null);
   start(saved && saved.phase !== "over" ? G.upgrade(saved) : null);
   newDemo();
   setMode("start");
+  Music.prepare("menu", 1).then(() => Music.prepare(s.phase === "break" ? "break" : "build", s.round)).then(nextMusic);
   fetch("package.json")
     .then((r) => r.json())
     .then((p) => {

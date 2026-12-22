@@ -17,7 +17,9 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 |---|---|
 | `game.js` | pravila, bez ijednog dodira sa stranicom; isti seed i isti potezi daju istu partiju. Brojke za ugađanje su u `CFG` |
 | `app.js` | crtanje, izbornik, kontrole, pauza, spremanje |
-| `art.js`, `audio.js` | izgled blokova, logo i ikona, zvukovi |
+| `art.js` | izgled blokova, balvan, logo i ikona |
+| `synth.js` | instrumenti; na njima sviraju i glazba i zvukovi igre |
+| `audio.js`, `music.js` | zvukovi igre; glazba (note, tempo po rundi, prijelazi) |
 | `scores.js` | popis rekorda |
 | `strings.js` | sav tekst, oba jezika |
 | `dev.js` | dev konzola, prijava buga i slanje zapisa partija, samo na localhostu |
@@ -28,6 +30,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 
 ## Pokretanje i provjera
 - `python serve.py 8811` pa http://localhost:8811. Testovi: `npm test`.
+- Za Vatru server pokrenuti u Terminal panelu (`run_in_terminal`): onaj iz `preview_start` app sam ugasi.
 - Verzija je u `package.json`.
 - Mobitel: Vatra ga isprobava tek kad se igra objavi (22.12.2026.). Preko kućnog Wi-Fi-ja mu se nije otvorila,
   uzrok nije tražen. Dotad je mobitel provjeren samo u emulaciji.
@@ -68,4 +71,6 @@ vodi igru bez čekanja na ekran i stane na uvjetu, `TADev.go()` je opet pušta. 
   koristiti `TADev.run`, ne `setTimeout` ni `requestAnimationFrame`.
 - Ćelija mora biti cijeli broj piksela ekrana, inače se unutar bloka vide savovi.
 - Font manji od 1 px ne radi: tekst se crta kroz `inPixels`, ne izravno u mjerilu ćelija.
+- Novi zvuk ili instrument: glasnoću izmjeriti pa upisati u `GAIN` (`audio.js`) ili `MIX` (`music.js`). Claude zvuk ne čuje.
+- Glazba za sljedeći dio računa se unaprijed, na početku prethodnog (`nextMusic`), jer izračun traje dulje od okretanja ploče.
 - Kompresor zvuka prvih par desetaka milisekundi stišava; glasnoću mjeriti nakon toga.

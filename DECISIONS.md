@@ -2,6 +2,21 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - 0.16.0, glazba, novi zvukovi i drvo
+Vatra: "Ritmična je najbolja. Samo treba uskladiti zvukove, muziku i izgled.", pa nakon probe: "Mjuza i tempo su dobri. I novi
+dizajn (kad fiksaš). Može u main game."
+- **Glazba je Ritmična** (marimba, drvo, bubnjevi). Mirnu je odbio, a Arkadna mu je bila dobra samo za igru, ne i za izbornik.
+- **Tempo prati rundu:** 104 udarca u minuti u prvoj, 150 od tridesete, kad i blokovi prestanu ubrzavati. Za svaku rundu se
+  pjesma iznova izračuna brže, pa visina tonova ostaje ista. Od 10. i 20. runde ulazi još instrumenata.
+- **Zvukovi igre su na istim instrumentima** i u istoj ljestvici kao glazba (C-dur pentatonika), a glasnoća svakog je
+  izmjerena prema starom. Srce kod crte kuca na udarac glazbe.
+- **Blokovi su obojeno drvo,** raspadaju se u iverje; okvir i reket su drveni. Pozadina ostaje crna.
+- **Ploča se okreće oko balvana** (Vatra). Prije je osovina bila par sivih pločica koje su izgledale kao zalutali blokovi.
+- **Popravljen unutarnji kut bloka** (Vatra: "Imaš bug u crtanju blokova."): razmak i sjena nisu se sastajali, pa je na kutu
+  virila stepenica. Ista greška bila je i u starom izgledu i na obrisu mjesta pada. Usput: znak pojačanja je imao tamnije
+  mrlje gdje mu se potezi preklapaju, a godovi male petlje.
+- **Glazba i zvukovi imaju odvojene prekidače.**
+
 ## 2026-12-22 - 0.15.0, puls crte i krhotine na logu
 - **Crta kuca kad je zid blizu nje,** uz tihi otkucaj srca (Vatra: "Može, dodaj."). Počinje na 4 reda do crte, a na zadnjem
   je najbrže i najjače. Broji se položeni zid, ne blok koji pada, i samo u slaganju. Brojke su `BEATS` u `app.js`.

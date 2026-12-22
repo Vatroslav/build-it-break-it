@@ -1,10 +1,10 @@
-// Svi zvukovi nastaju u kodu (WebAudio), bez datoteka.
+// Zvukovi igre. Sviraju ih isti instrumenti kao glazbu (synth.js): marimba, kalimba, drvo i bubnjevi.
 (function (root) {
   "use strict";
   const LOUD = 0.75;
   let ac = null;
   let out = null;
-  let noiseBuf = null;
+  let k = null;
   let muted = false;
   const last = {};
 
@@ -19,9 +19,7 @@
       out = ac.createGain();
       out.gain.value = muted ? 0 : LOUD;
       out.connect(comp).connect(ac.destination);
-      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-      const d = noiseBuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      k = root.TASynth.kit(ac, { to: out, step: 0.13, room: 0.8, seed: 5, mixer: GAIN });
     }
     if (ac.state === "suspended") ac.resume();
   }
@@ -34,155 +32,127 @@
     return true;
   }
 
-  function tone(freq, dur, opt) {
-    const o = Object.assign({ type: "triangle", vol: 0.2, to: 0, at: 0, attack: 0.003 }, opt);
-    const t = ac.currentTime + o.at;
-    const osc = ac.createOscillator();
-    const g = ac.createGain();
-    osc.type = o.type;
-    osc.frequency.setValueAtTime(freq, t);
-    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(o.vol, t + o.attack);
-    g.gain.exponentialRampToValueAtTime(o.vol * 0.02, t + dur);
-    g.gain.linearRampToValueAtTime(0, t + dur + 0.015);
-    osc.connect(g).connect(out);
-    osc.start(t);
-    osc.stop(t + dur + 0.02);
-  }
-
-  function noise(dur, opt) {
-    const o = Object.assign({ vol: 0.2, freq: 1200, to: 0, q: 1, type: "bandpass", at: 0 }, opt);
-    const t = ac.currentTime + o.at;
-    const src = ac.createBufferSource();
-    const f = ac.createBiquadFilter();
-    const g = ac.createGain();
-    src.buffer = noiseBuf;
-    src.loop = true;
-    f.type = o.type;
-    f.Q.value = o.q;
-    f.frequency.setValueAtTime(o.freq, t);
-    if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
-    g.gain.setValueAtTime(o.vol, t);
-    g.gain.exponentialRampToValueAtTime(o.vol * 0.02, t + dur);
-    g.gain.linearRampToValueAtTime(0, t + dur + 0.015);
-    src.connect(f).connect(g).connect(out);
-    src.start(t, Math.random() * 0.5);
-    src.stop(t + dur + 0.02);
-  }
-
-  // Pentatonika: niz pogodaka se penje, a nijedan ton ne zvuci krivo uz prethodni.
+  // Pentatonika C-dura, ista u kojoj je i glazba: niz pogodaka se penje i uvijek pase uz nju.
   const SCALE = [0, 2, 4, 7, 9];
-  const note = (n, base) => base * Math.pow(2, (12 * Math.floor(n / 5) + SCALE[n % 5]) / 12);
+  const note = (n, base) => base + 12 * Math.floor(n / 5) + SCALE[n % 5];
+  const C4 = 60;
 
+  // t je pocetak u sekundama; kratki zvukovi su kucanje drva, tonovi su marimba
   const sounds = {
-    move: () => ready("move", 0.02) && tone(210, 0.035, { type: "square", vol: 0.035 }),
-    rotate: () => ready("rotate", 0.02) && tone(330, 0.05, { type: "square", vol: 0.04, to: 420 }),
-    hold: () => ready("hold", 0.05) && tone(300, 0.1, { vol: 0.12, to: 180 }),
-    lock: (hard) => {
-      if (!ready("lock", 0.03)) return;
-      tone(hard ? 120 : 150, 0.13, { type: "sine", vol: hard ? 0.5 : 0.25, to: 55 });
-      noise(0.05, { vol: hard ? 0.25 : 0.12, freq: 1800, to: 500 });
+    move: (t) => k.knock(t, 520, 0.03, 0.05),
+    rotate: (t) => {
+      k.knock(t, 640, 0.03, 0.07);
+      k.knock(t + 0.032, 830, 0.03, 0.06);
     },
-    hot: (n) => {
-      if (!ready("hot", 0.05)) return;
-      noise(0.5, { vol: 0.09, freq: 5200, q: 3 });
-      for (let i = 0; i < 2 + n; i++) tone(note(i * 2, 392), 0.35, { vol: 0.13, at: i * 0.06 });
+    hold: (t) => {
+      k.knock(t, 470, 0.05, 0.13, -0.3);
+      k.knock(t + 0.075, 350, 0.06, 0.13, -0.3);
     },
-    flip: () => {
-      if (!ready("flip", 0.3)) return;
-      noise(0.95, { vol: 0.16, freq: 260, to: 1100, q: 0.8, at: 0.12 });
-      tone(58, 0.95, { type: "sawtooth", vol: 0.07, to: 96, at: 0.12, attack: 0.2 });
+    // komad drva sjedne na zid
+    lock: (t, hard) => {
+      k.knock(t, hard ? 190 : 260, hard ? 0.13 : 0.08, hard ? 0.34 : 0.2);
+      if (!hard) return;
+      k.boom(t, 130, 58, 0.16, 0.34);
+      k.knock(t + 0.018, 410, 0.05, 0.1);
     },
-    clunk: () => {
-      if (!ready("clunk", 0.2)) return;
-      tone(92, 0.32, { type: "sine", vol: 0.6, to: 38 });
-      noise(0.1, { vol: 0.3, freq: 900, to: 200 });
-      tone(610, 0.16, { type: "square", vol: 0.03, to: 580 });
+    // red je pun: fitilj zasisti, marimba javi koliko redova
+    hot: (t, n) => {
+      k.whoosh(t, 0.5, 0.09, 5200, 4600, 3);
+      for (let i = 0; i < 2 + n; i++) k.mallet(t + i * 0.07, note(i * 2, C4 + 7), 0.17, 0);
     },
-    launch: () => ready("launch", 0.05) && tone(240, 0.14, { vol: 0.2, to: 620 }),
-    paddle: (off) => {
-      if (!ready("paddle", 0.03)) return;
-      tone(170 + 50 * Math.abs(off), 0.09, { type: "sine", vol: 0.3, to: 120 });
-      noise(0.02, { vol: 0.12, freq: 2400 });
+    // bubnjevi najave okretanje, pa ploca sjedne (clunk)
+    flip: (t) => {
+      k.whoosh(t + 0.1, 0.8, 0.12, 260, 1100, 0.8, 0.3);
+      for (let i = 0; i < 9; i++) k.conga(t + 0.1 + i * 0.083, 92 + i * 9, 0.05 + i * 0.018, i % 2 ? 0.25 : -0.25);
     },
-    wall: () => ready("wall", 0.04) && tone(520, 0.03, { type: "sine", vol: 0.06 }),
-    brick: (chain) => {
-      if (!ready("brick", 0.025)) return;
-      tone(note(Math.min(chain, 19), 262), 0.13, { vol: 0.2 });
-      noise(0.05, { vol: 0.15, freq: 3200, to: 1200 });
+    clunk: (t) => {
+      k.boom(t, 118, 40, 0.34, 0.6);
+      k.knock(t, 150, 0.16, 0.34);
+      k.knock(t + 0.045, 265, 0.09, 0.16, 0.3);
     },
-    row: () => {
-      if (!ready("row", 0.05)) return;
-      for (let i = 0; i < 9; i++) noise(0.07, { vol: 0.22, freq: 2600 - i * 180, q: 2, at: i * 0.024 });
-      tone(140, 0.4, { type: "sine", vol: 0.5, to: 42 });
+    launch: (t) => {
+      k.mallet(t, C4 + 7, 0.16, 0);
+      k.mallet(t + 0.06, C4 + 12, 0.2, 0);
+    },
+    paddle: (t, off) => k.conga(t, 165 + 60 * Math.abs(off), 0.3, off * 0.4),
+    wall: (t) => k.knock(t, 1250, 0.02, 0.06),
+    brick: (t, chain) => {
+      k.mallet(t, note(Math.min(chain, 19), C4), 0.24, 0);
+      k.crack(t, 3, 0.16, 0.035);
+    },
+    // cijeli red: niz preko marimbe odozgo prema dolje i drvo koje puca
+    row: (t) => {
+      for (let i = 0; i < 9; i++) k.mallet(t + i * 0.026, note(13 - i, C4), 0.16, -0.4 + i * 0.1);
+      k.crack(t, 14, 0.3, 0.26);
+      k.boom(t, 150, 42, 0.42, 0.5);
     },
     // zid odleti pa ga povuce gore; blokovi tresnu jedan za drugim, svaki malo vise, a zadnji zatvori zid
-    pull: (rows) => {
-      if (!ready("pull", 0.1)) return;
-      if (rows) noise(0.4, { vol: 0.7, freq: 200, to: 1600, q: 1.2, at: 0.05 });
-      else tone(120, 0.16, { type: "sine", vol: 0.14, to: 260 });
+    pull: (t, rows) => {
+      if (rows) k.whoosh(t + 0.05, 0.4, 0.5, 200, 1600, 1.2, 0.05);
+      else k.boom(t, 120, 240, 0.16, 0.14);
     },
-    slam: (n) => {
-      if (!ready("slam", 0.022)) return;
-      const f = 120 * Math.pow(1.06, Math.min(n, 16));
-      tone(f, 0.11, { type: "sine", vol: 0.34, to: f * 0.45 });
-      noise(0.035, { vol: 0.2, freq: 1500 + 60 * Math.min(n, 16), to: 700 });
+    slam: (t, n) => {
+      const f = 170 * Math.pow(1.06, Math.min(n, 16));
+      k.knock(t, f, 0.09, 0.3, n % 2 ? 0.2 : -0.2);
+      k.boom(t, f * 0.7, f * 0.35, 0.1, 0.16);
     },
-    shut: () => {
-      if (!ready("shut", 0.1)) return;
-      tone(92, 0.4, { type: "sine", vol: 0.36, to: 34 });
-      noise(0.28, { vol: 0.24, freq: 420, to: 80, type: "lowpass" });
+    shut: (t) => {
+      k.boom(t, 105, 36, 0.42, 0.42);
+      k.knock(t, 128, 0.18, 0.26);
     },
-    bomb: () => {
-      if (!ready("bomb", 0.05)) return;
-      noise(0.5, { vol: 0.55, freq: 900, to: 70, type: "lowpass" });
-      tone(110, 0.45, { type: "sine", vol: 0.6, to: 30 });
+    bomb: (t) => {
+      k.boom(t, 130, 30, 0.5, 0.6);
+      k.whoosh(t, 0.5, 0.5, 900, 70, 0.7, 0.002, "lowpass");
+      k.crack(t + 0.03, 12, 0.3, 0.3);
     },
-    zap: () => {
-      if (!ready("zap", 0.05)) return;
-      noise(0.22, { vol: 0.35, freq: 6000, to: 900, q: 0.7 });
-      tone(1500, 0.2, { type: "sawtooth", vol: 0.08, to: 120 });
+    zap: (t) => {
+      for (let i = 0; i < 8; i++) k.mallet(t + i * 0.019, note(18 - i * 2, C4), 0.13, i % 2 ? 0.4 : -0.4);
+      k.whoosh(t, 0.22, 0.24, 6000, 900, 0.7);
     },
-    gift: () => {
-      if (!ready("gift", 0.05)) return;
-      [0, 2, 4].forEach((n, i) => tone(note(n, 523), 0.16, { vol: 0.15, at: i * 0.055 }));
+    gift: (t) => [0, 2, 4].forEach((n, i) => k.pluck(t + i * 0.06, note(n, C4 + 12), 0.2, 0.17, 0)),
+    lost: (t) => [196, 147, 98].forEach((f, i) => k.conga(t + i * 0.12, f, 0.32, 0)),
+    heart: (t, force) => [[0, 1], [0.17, 0.7]].forEach(([at, v]) => {
+      k.boom(t + at, 78, 44, 0.16, 0.36 * force * v);
+      k.conga(t + at, 98, 0.07 * force * v, 0); // da se cuje i na malim zvucnicima
+    }),
+    tick: (t) => k.knock(t, 980, 0.035, 0.14),
+    clean: (t) => [0, 2, 4, 5, 7, 9].forEach((n, i) => {
+      k.mallet(t + i * 0.075, note(n, C4 + 7), 0.2, -0.3 + i * 0.12);
+      k.pluck(t + i * 0.075, note(n, C4 + 7), 0.3, 0.06, 0);
+    }),
+    timeUp: (t) => {
+      k.mallet(t, C4 - 3, 0.24, 0);
+      k.mallet(t + 0.2, C4 - 8, 0.26, 0);
+      k.knock(t + 0.2, 160, 0.14, 0.2);
     },
-    lost: () => {
-      if (!ready("lost", 0.1)) return;
-      tone(300, 0.45, { type: "triangle", vol: 0.25, to: 90 });
-    },
-    heart: (force) => {
-      if (!ready("heart", 0.3)) return;
-      [[0, 1], [0.17, 0.7]].forEach(([at, k]) => {
-        tone(78, 0.13, { type: "sine", vol: 0.34 * force * k, to: 44, at });
-        tone(156, 0.06, { type: "triangle", vol: 0.07 * force * k, to: 80, at }); // da se cuje i na malim zvucnicima
-      });
-    },
-    tick: () => ready("tick", 0.2) && tone(880, 0.05, { type: "square", vol: 0.08 }),
-    clean: () => {
-      if (!ready("clean", 0.2)) return;
-      [0, 2, 4, 5, 7, 9].forEach((n, i) => tone(note(n, 392), 0.4, { vol: 0.16, at: i * 0.075 }));
-    },
-    timeUp: () => {
-      if (!ready("timeUp", 0.2)) return;
-      tone(260, 0.2, { type: "square", vol: 0.07 });
-      tone(195, 0.35, { type: "square", vol: 0.07, at: 0.2 });
-    },
-    over: () => {
-      if (!ready("over", 0.2)) return;
-      [7, 5, 4, 2, 0].forEach((n, i) => tone(note(n, 196), 0.5, { vol: 0.2, at: i * 0.16 }));
-    },
+    over: (t) => [7, 5, 4, 2, 0].forEach((n, i) => {
+      k.mallet(t + i * 0.17, note(n, C4 - 5), 0.24, 0);
+      k.mallet(t + i * 0.17, note(n, C4 - 17), 0.16, 0);
+    }),
+  };
+
+  const GAP = {
+    move: 0.02, rotate: 0.02, hold: 0.05, lock: 0.03, hot: 0.05, flip: 0.3, clunk: 0.2, launch: 0.05, paddle: 0.03,
+    wall: 0.04, brick: 0.025, row: 0.05, pull: 0.1, slam: 0.022, shut: 0.1, bomb: 0.05, zap: 0.05, gift: 0.05, lost: 0.1,
+    heart: 0.25, tick: 0.2, clean: 0.2, timeUp: 0.2, over: 0.2,
+  };
+  // Pojacanje po zvuku, izmjereno da svaki bude glasan kao dosadasnji.
+  const GAIN = {
+    rotate: -1.5, hold: 1.5, lock: 2.5, hot: -3, flip: -4, clunk: 1.5, launch: -3, wall: 2, brick: -3, row: 1.5, pull: 2,
+    slam: 2, bomb: 2, gift: -7, heart: 1, clean: -5, timeUp: -7, over: -3,
   };
 
   root.TAAudio = {
     wake,
+    context: () => ac,
     setMuted(m) {
       muted = m;
       if (out) out.gain.value = m ? 0 : LOUD;
     },
     play(name, arg) {
-      if (sounds[name]) sounds[name](arg);
+      if (!sounds[name] || !ready(name, GAP[name])) return;
+      k.as(name);
+      sounds[name](ac.currentTime, arg);
     },
   };
 })(window);
