@@ -154,7 +154,6 @@
 
   function drawBricks(g, c, up) {
     const px = Math.round(c);
-    const marked = new Set();
     const flying = [];
     const same = (r, col, id) => r >= 0 && r < H && col >= 0 && col < W && s.grid[r][col] && s.grid[r][col].id === id;
     for (let r = 0; r < H; r++) {
@@ -200,8 +199,7 @@
     for (let r = 0; r < H; r++) {
       for (let col = 0; col < W; col++) {
         const cell = s.grid[r][col];
-        if (!cell || !cell.gift || marked.has(cell.id)) continue;
-        marked.add(cell.id);
+        if (!cell || !cell.gift) continue;
         g.save();
         if (fx.slide.has(cell)) pose(g, fx.slide.get(cell));
         g.translate(col + 0.5, rowY(r, up) + 0.5);

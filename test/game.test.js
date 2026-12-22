@@ -15,18 +15,18 @@ const run = (s, n, inp = NONE) => {
   return events;
 };
 
-// Zid iz teksta: prvi redak je strop (r = 0), isto slovo = isti blok, tocka = prazno.
+// Zid iz teksta: prvi redak je strop (r = 0), isto slovo = isti blok, tocka = prazno. Znak je na prvoj celiji bloka.
 function breaking(rows, kinds = {}) {
   const s = G.newGame(1);
   s.grid = s.grid.map((r) => r.map(() => null));
-  s.alive = {};
   s.piece = null;
+  const seen = new Set();
   rows.forEach((row, r) =>
     [...row].forEach((ch, c) => {
       if (ch === ".") return;
       const id = ch.charCodeAt(0);
-      s.grid[r][c] = { k: kinds[ch] || "O", id, gift: true };
-      s.alive[id] = (s.alive[id] || 0) + 1;
+      s.grid[r][c] = { k: kinds[ch] || "O", id, gift: !seen.has(id) };
+      seen.add(id);
     })
   );
   s.hot = s.grid.map((r) => r.every(Boolean));
@@ -101,7 +101,7 @@ test("okret i zamjena ne gube znak s bloka", () => {
   G.step(s, { acts: ["hold", "cw"] });
   assert.equal(s.piece.gift, true);
   G.step(s, { acts: ["drop"] });
-  assert.equal(s.grid.flat().filter((c) => c && c.gift).length, 4);
+  assert.equal(s.grid.flat().filter((c) => c && c.gift).length, 1);
 });
 
 test("partija spremljena u staroj verziji se nastavlja", () => {
@@ -110,6 +110,7 @@ test("partija spremljena u staroj verziji se nastavlja", () => {
   G.step(s, { acts: ["drop"] });
   const old = JSON.parse(JSON.stringify(s));
   old.v = 1;
+  old.alive = {};
   old.queue = old.queue.map((b) => b.k);
   old.hold = old.hold.k;
   delete old.piece.gift;
@@ -117,6 +118,7 @@ test("partija spremljena u staroj verziji se nastavlja", () => {
   for (const c of old.grid.flat()) if (c) delete c.gift;
   const up = G.upgrade(old);
   assert.ok(up.queue.every((b) => b.gift && G.KINDS.includes(b.k)));
+  assert.equal(up.grid.flat().filter((c) => c && c.gift).length, 1);
   for (let i = 0; i < 30 && up.phase === "build"; i++) run(up, 20, { acts: ["left", "drop"] });
   assert.notEqual(up.phase, "build");
   assert.equal(G.upgrade({ v: 99 }), null);
@@ -127,7 +129,6 @@ test("blokova je najvise 22 po rundi, a zapoceta runda s vise njih se skrati", (
   for (let i = 0; i < 20; i++) {
     s.grid = s.grid.map((r) => r.map(() => null));
     s.hot = s.hot.map(() => false);
-    s.alive = {};
     s.left = 1;
     while (s.phase === "build") G.step(s, { acts: ["drop"] });
     while (s.phase !== "break") G.step(s, {});
@@ -168,7 +169,6 @@ test("zamjena bloka radi jednom po bloku i ne ostavlja trag na ploci", () => {
 test("pun red ostaje na ploci i postane zican", () => {
   const s = G.newGame(1);
   for (let c = 0; c < 10; c++) if (c < 3 || c > 6) s.grid[0][c] = { k: "O", id: 900 + c };
-  for (let c = 0; c < 10; c++) if (c < 3 || c > 6) s.alive[900 + c] = 1;
   s.piece = { k: "I", rot: 0, x: 4, y: 10 };
   G.step(s, { acts: ["drop"] });
   assert.equal(s.hot[0], true);
@@ -250,15 +250,30 @@ test("nakon svakog razbijanja sve preostalo visi o stropu", () => {
   });
 });
 
-test("dar pada tek kad nestane cijeli blok, jedan po bloku", () => {
-  const s = breaking(["AA........", "AA........"], { A: "T" });
-  G.destroy(s, [[1, 0]], "ball");
-  G.destroy(s, [[1, 1]], "ball");
-  G.destroy(s, [[0, 1]], "ball");
-  assert.equal(s.gifts.length, 0);
-  G.destroy(s, [[0, 0]], "ball");
-  assert.equal(s.gifts.length, 1);
-  assert.equal(s.gifts[0].k, "T");
+test("dar pada cim se razbije celija sa znakom, a ostale celije bloka ne daju nista", () => {
+  const first = breaking(["AA........", "AA........"], { A: "T" });
+  G.destroy(first, [[0, 0]], "ball");
+  assert.deepEqual(first.gifts, [{ k: "T", x: 0.5, y: 0.5 }]);
+  while (G.countBricks(first)) G.destroy(first, [[0, first.grid[0].findIndex(Boolean)]], "ball");
+  assert.equal(first.gifts.length, 1);
+  const last = breaking(["AA........", "AA........"], { A: "T" });
+  for (const cell of [[1, 0], [1, 1], [0, 1]]) G.destroy(last, [cell], "ball");
+  assert.equal(last.gifts.length, 0);
+});
+
+test("znak nakon slaganja ostaje na istoj celiji na kojoj je bio dok je blok padao", () => {
+  for (const k of G.KINDS)
+    for (let turns = 0; turns < 4; turns++) {
+      const s = G.newGame(5);
+      s.piece = { k, gift: true, rot: 0, x: 4, y: 15 };
+      for (let i = 0; i < turns; i++) G.step(s, { acts: ["cw"] });
+      const { x } = s.piece;
+      const y = G.ghostY(s);
+      G.step(s, { acts: ["drop"] });
+      const marked = [];
+      s.grid.forEach((row, r) => row.forEach((c, col) => c && c.gift && marked.push([col, r])));
+      assert.deepEqual(marked, [[x, y]], k + turns);
+    }
 });
 
 test("tri lopte iz jedne: tocno tri, svaka na svojem putu", () => {
@@ -396,10 +411,7 @@ test("lopta se u cijelim partijama ne zaglavi, ne izade kroz zid i ne ude u blok
 
 test("blok iznad crte zavrsava partiju", () => {
   const s = G.newGame(1);
-  for (let r = 0; r < G.LIMIT; r++) {
-    s.grid[r][4] = { k: "O", id: 500 + r };
-    s.alive[500 + r] = 1;
-  }
+  for (let r = 0; r < G.LIMIT; r++) s.grid[r][4] = { k: "O", id: 500 + r };
   G.step(s, { acts: ["drop"] });
   assert.equal(s.phase, "over");
 });

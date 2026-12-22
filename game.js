@@ -184,14 +184,12 @@
   function lockPiece(s, hard) {
     const id = s.nextId++;
     const cells = pieceCells(s.piece);
-    const kind = s.piece.k;
-    const gift = !!s.piece.gift;
+    const { k: kind, gift, x: gx, y: gy } = s.piece; // znak je na celiji oko koje se blok okrece
     let tooHigh = false;
     for (const [x, y] of cells) {
       if (y >= LIMIT) tooHigh = true;
-      if (y < H) s.grid[y][x] = { k: kind, id, gift };
+      if (y < H) s.grid[y][x] = { k: kind, id, gift: !!gift && x === gx && y === gy };
     }
-    s.alive[id] = 4;
     s.piece = null;
     emit(s, "lock", { cells, kind, hard: !!hard });
     if (tooHigh) return endRun(s);
@@ -303,16 +301,13 @@
 
   const multiplier = (s) => Math.min(1 + Math.floor(s.chain / 5), 5);
 
-  // Makne jednu celiju. S zadnjom celijom oznacenog bloka pada i dar.
+  // Makne jednu celiju. Dar pada s celijom na kojoj je znak, ma koliko od bloka jos stajalo.
   function take(s, r, c) {
     const cell = s.grid[r][c];
     s.grid[r][c] = null;
-    if (--s.alive[cell.id] === 0) {
-      delete s.alive[cell.id];
-      if (cell.gift) {
-        s.gifts.push({ k: cell.k, x: c + 0.5, y: r + 0.5 });
-        emit(s, "giftDrop", { kind: cell.k });
-      }
+    if (cell.gift) {
+      s.gifts.push({ k: cell.k, x: c + 0.5, y: r + 0.5 });
+      emit(s, "giftDrop", { kind: cell.k });
     }
     return cell;
   }
@@ -656,7 +651,7 @@
 
   function newGame(seed) {
     const s = {
-      v: 2,
+      v: 3,
       seed: seed >>> 0,
       rng: seed >>> 0,
       tick: 0,
@@ -670,7 +665,6 @@
       stats: { broken: 0, gifts: 0, lost: 0, clean: 0 },
       grid: Array.from({ length: H }, () => Array(W).fill(null)),
       hot: Array(H).fill(false),
-      alive: {},
       nextId: 1,
       queue: [],
       giftBag: [],
@@ -693,8 +687,8 @@
     return s;
   }
 
-  // Partija spremljena prije 0.4.0: tada je svaki blok nosio pojacanje.
   function upgrade(s) {
+    // Prije 0.4.0 je svaki blok nosio pojacanje.
     if (s.v === 1) {
       const block = (k) => ({ k, gift: true });
       s.queue = s.queue.map(block);
@@ -704,7 +698,19 @@
       for (const row of s.grid) for (const c of row) if (c) c.gift = true;
       s.v = 2;
     }
-    if (s.v !== 2) return null;
+    // Prije 0.13.0 je dar pripadao cijelom bloku. Ostaje na celiji na kojoj se znak tada crtao.
+    if (s.v === 2) {
+      const seen = new Set();
+      for (const row of s.grid)
+        for (const c of row) {
+          if (!c || !c.gift) continue;
+          c.gift = !seen.has(c.id);
+          seen.add(c.id);
+        }
+      delete s.alive;
+      s.v = 3;
+    }
+    if (s.v !== 3) return null;
     // Runda zapoceta dok je blokova smjelo biti vise: visak se ne slaze.
     const extra = s.quota - CFG.maxQuota;
     if (extra > 0 && s.phase === "build") {

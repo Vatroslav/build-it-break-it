@@ -2,6 +2,15 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - 0.13.0, pojačanje je u jednom polju
+Vatra: "Umjesto da powerup stalno 'bježi' u preostale nerazbijene blokove jednog tetromino, neka ostaje u tom
+bloku u kojem se pojavio, pa da ga dobijem makar razbio samo njega."
+- **Znak ostaje na polju na kojem je bio dok je blok padao**, i pojačanje ispadne čim se to polje razbije, ma
+  koliko od bloka još stajalo. Prije je pripadalo cijelom bloku, pa se znak nakon svakog pogotka selio dalje.
+- **Pojačanja je malo više i dolaze ranije:** bot ih uhvati 1,4-1,8 po rundi umjesto 1,2-1,7, a na kraju runde
+  ostane prosječno 27 polja umjesto 30 (24 partije po vještini). Omjer dva od sedam zato nije mijenjan.
+- Partija započeta u staroj verziji nastavlja se: znak ostaje ondje gdje se zadnji put vidio.
+
 ## 2026-12-22 - 0.12.0, manje blokova nakon loše runde
 - **Ostatak zida i novi blokovi zajedno najviše 112 od 140 polja ispod crte** (`CFG.maxWall`), a najmanje 4 bloka.
   Kvota ispod toga raste dalje, pa se nakon dobre runde vrati puni broj.

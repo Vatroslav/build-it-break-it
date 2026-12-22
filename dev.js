@@ -207,8 +207,7 @@
           for (let c = 0; c < G.W; c++) {
             const hole = r % 2 === 1 && c === (r * 3) % G.W;
             const id = 10000 + r * 10 + Math.floor(c / 2);
-            s.grid[r][c] = hole ? null : { k: G.KINDS[(r + Math.floor(c / 2)) % 7], id, gift: true };
-            if (!hole) s.alive[id] = (s.alive[id] || 0) + 1;
+            s.grid[r][c] = hole ? null : { k: G.KINDS[(r + Math.floor(c / 2)) % 7], id, gift: c % 2 === 0 };
             s.hot[r] = r % 2 === 0;
           }
       }),
