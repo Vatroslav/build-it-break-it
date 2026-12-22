@@ -2,6 +2,14 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - zapis do 62. runde: partija se sama izvlači
+Ista partija i dalje traje: 62 runde, 65 minuta, 110.480 bodova (0.12.0 do 0.19.2).
+- **Nakon 30. runde šest puta je ostalo 40 i više polja** (runde 36, 43, 44, 55, 56, 58) i svaki put se izvukao. Prije
+  pravila o 112 polja takva su ostatka bila tri (43, 51 i 41 polje), a dva su završila partiju.
+- **Slaganje traje jednako** u rundama 31-42 i 43-62 (37-38 s), pa brzina padanja sama ne donosi kraj, kako se nadalo u 0.12.0.
+- **Pojačanja (30-40 hvatanja po vrsti u ovoj partiji):** Proboj je najjači, ostala se međusobno ne razlikuju izvan šuma.
+- Predloženo Vatri, čeka odluku: nakon 30. runde padanje ubrzava i dalje, sporije nego dotad.
+
 ## 2026-12-22 - 0.19.1, zvuk, glazba i jezik bez riječi
 Vatra: "Poboljšaj kako izgleda Sound i Music on/off te izbor jezika. Trenutno je zbunjujuće. Idemo to napraviti univerzalnije."
 - **Zvučnik i nota umjesto natpisa.** Uključeno je svijetlo, isključeno tamnije i precrtano. "Zvukovi uključeni" se moglo
