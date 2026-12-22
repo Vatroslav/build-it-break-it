@@ -7,7 +7,7 @@ Vatra: "Mislim da bi powerupovi trebali biti nasumično u različitim tetromino.
 - **Bilo koji blok može nositi bilo koje pojačanje.** Nasumično se bira i koja dva od sedam blokova ga nose i koje je. Svako
   se i dalje pojavljuje podjednako često.
 - **Na bloku je znak u boji bloka,** a pojačanje koje pada ima svoju stalnu boju, istu kao njegov učinak (narančast reket,
-  plavi trag Proboja). Pod Kako se igra zato više nisu nacrtani blokovi, nego pojačanja kako padaju.
+  tirkizni trag Proboja). Pod Kako se igra zato više nisu nacrtani blokovi, nego pojačanja kako padaju.
 - **Težina je ista:** bot (vještina 0,8, po 80 partija) očisti 10,4 % rundi prema 10,7 %, i uhvati 1,73 pojačanja po rundi
   prema 1,74.
 - Partija koja traje zadrži pojačanja koja su već na blokovima; miješaju se tek novi blokovi.
