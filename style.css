@@ -336,8 +336,7 @@ h1 {
   color: #fff;
 }
 
-#btnBack,
-#ovFoot button {
+#btnBack {
   padding: 8px 0;
 }
 
@@ -452,9 +451,67 @@ h2[data-t="keysTitle"] {
 #ovFoot {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 26px;
+  gap: 4px 6px;
   align-items: center;
   margin-top: 26px;
+}
+
+/* ukljuceno je svijetlo, iskljuceno tamnije i precrtano */
+.toggle {
+  width: 44px;
+  height: 44px;
+}
+
+.toggle:first-child {
+  margin-left: -9px;
+}
+
+.toggle svg {
+  display: block;
+  width: 26px;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toggle .solid {
+  fill: currentColor;
+}
+
+.toggle .gap {
+  stroke: var(--bg);
+  stroke-width: 4.6;
+}
+
+.toggle[aria-pressed="true"] .slash,
+.toggle[aria-pressed="false"] .waves {
+  display: none;
+}
+
+#ovFoot button[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+#langs {
+  display: flex;
+  margin: 0 14px;
+}
+
+#langs button {
+  height: 44px;
+  padding: 0 9px;
+}
+
+#langs span {
+  padding-bottom: 3px;
+  border-bottom: 2px solid transparent;
+}
+
+#langs [aria-pressed="true"] span {
+  border-color: currentColor;
 }
 
 #version {

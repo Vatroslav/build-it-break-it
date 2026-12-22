@@ -1134,9 +1134,12 @@
       $("gifts").append(li);
     }
     rowsInto($("keys"), touch ? t.touch : t.keys);
-    $("btnSound").textContent = muted ? t.soundOff : t.soundOn;
-    $("btnMusic").textContent = musicOn ? t.musicOn : t.musicOff;
-    $("btnLang").textContent = t.language;
+    for (const [id, name, on] of [["btnSound", t.sounds, !muted], ["btnMusic", t.music, musicOn]]) {
+      $(id).title = name;
+      $(id).setAttribute("aria-label", name);
+      $(id).setAttribute("aria-pressed", on);
+    }
+    for (const b of document.querySelectorAll("#langs button")) b.setAttribute("aria-pressed", b.dataset.lang === lang);
     if (!$("logo").style.width) Art.logo($("logo"), view.narrow ? Math.min(440, view.w - 44) : clamp(view.w * 0.34, 240, 440));
     const menu = page === "menu";
     const brand = menu && mode === "start";
@@ -1531,11 +1534,12 @@
     Music.setOn(musicOn);
     texts();
   });
-  $("btnLang").addEventListener("click", () => {
-    lang = lang === "hr" ? "en" : "hr";
-    store.set("lang", lang);
-    texts();
-  });
+  for (const b of document.querySelectorAll("#langs button"))
+    b.addEventListener("click", () => {
+      lang = b.dataset.lang;
+      store.set("lang", lang);
+      texts();
+    });
   addEventListener("resize", layout);
   addEventListener("blur", pause);
   document.addEventListener("visibilitychange", () => {

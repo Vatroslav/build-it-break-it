@@ -75,9 +75,25 @@
           <dl id="keys"></dl>
         </div>
         <div id="ovFoot">
-          <button id="btnSound"></button>
-          <button id="btnMusic"></button>
-          <button id="btnLang"></button>
+          <button id="btnSound" class="toggle">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="solid" d="M3 9v6h4l5.5 4.5v-15L7 9z" />
+              <path class="waves" d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.2a8.2 8.2 0 0 1 0 11.6" />
+              <path class="slash gap" d="M4 3l17 18" /><path class="slash" d="M4 3l17 18" />
+            </svg>
+          </button>
+          <button id="btnMusic" class="toggle">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 17.5V5.2l10.5-2v12.3M9 9l10.5-2" />
+              <circle class="solid" cx="6.6" cy="17.5" r="2.6" />
+              <circle class="solid" cx="17.1" cy="15.5" r="2.6" />
+              <path class="slash gap" d="M4 3l17 18" /><path class="slash" d="M4 3l17 18" />
+            </svg>
+          </button>
+          <div id="langs">
+            <button data-lang="hr" lang="hr" title="Hrvatski" aria-label="Hrvatski"><span>HR</span></button>
+            <button data-lang="en" lang="en" title="English" aria-label="English"><span>EN</span></button>
+          </div>
           <span id="version"></span>
         </div>
       </div>

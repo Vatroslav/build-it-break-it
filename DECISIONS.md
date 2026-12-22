@@ -2,6 +2,12 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-22 - 0.19.1, zvuk, glazba i jezik bez riječi
+Vatra: "Poboljšaj kako izgleda Sound i Music on/off te izbor jezika. Trenutno je zbunjujuće. Idemo to napraviti univerzalnije."
+- **Zvučnik i nota umjesto natpisa.** Uključeno je svijetlo, isključeno tamnije i precrtano. "Zvukovi uključeni" se moglo
+  čitati i kao stanje i kao ono što gumb radi.
+- **Jezik je HR / EN, a odabrani je podcrtan.** Prije je pisao samo drugi jezik, pa se nije vidjelo da je to izbor.
+
 ## 2026-12-22 - 0.19.0, pojačanje ne ovisi o obliku bloka
 Vatra: "Mislim da bi powerupovi trebali biti nasumično u različitim tetromino. Trenutno su uvijek isti u istima."
 - **Bilo koji blok može nositi bilo koje pojačanje.** Nasumično se bira i koja dva od sedam blokova ga nose i koje je. Svako
