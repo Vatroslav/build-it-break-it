@@ -12,6 +12,8 @@ dizajn (kad fiksaš). Može u main game."
   izmjerena prema starom. Srce kod crte kuca na udarac glazbe.
 - **Blokovi su obojeno drvo,** raspadaju se u iverje; okvir i reket su drveni. Pozadina ostaje crna.
 - **Ploča se okreće oko balvana** (Vatra). Prije je osovina bila par sivih pločica koje su izgledale kao zalutali blokovi.
+  Presjek s godovima vidi se samo na lijevom kraju (0.16.1). Vatra: "Ne može se ista strana loga vidjeti s obje strane, ako je
+  normalan."
 - **Popravljen unutarnji kut bloka** (Vatra: "Imaš bug u crtanju blokova."): razmak i sjena nisu se sastajali, pa je na kutu
   virila stepenica. Ista greška bila je i u starom izgledu i na obrisu mjesta pada. Usput: znak pojačanja je imao tamnije
   mrlje gdje mu se potezi preklapaju, a godovi male petlje.

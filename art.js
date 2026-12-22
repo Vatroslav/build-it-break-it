@@ -195,26 +195,19 @@
     g.fillStyle = round;
     g.fillRect(0, 0, w, h);
     g.restore();
-    // presjek s godovima na oba kraja
-    const rings = (x, y, rx, ry) => {
-      g.fillStyle = "#2c1b0e";
+    // Balvan gledamo malo slijeva: presjek s godovima vidi se samo na lijevom kraju, desni je zaobljena kora.
+    const rings = (r, color) => {
       g.beginPath();
-      g.ellipse(x, y, rx, ry, 0, 0, 7);
+      g.ellipse(cut, h / 2, cut * r, h * 0.47 * r, 0, 0, 7);
+      if (!color) return g.stroke();
+      g.fillStyle = color;
       g.fill();
-      g.fillStyle = WOOD;
-      g.beginPath();
-      g.ellipse(x, y, rx * 0.86, ry * 0.9, 0, 0, 7);
-      g.fill();
-      g.strokeStyle = "rgba(110,64,24,0.65)";
-      g.lineWidth = Math.max(1, h * 0.022);
-      for (const r of [0.62, 0.38, 0.14]) {
-        g.beginPath();
-        g.ellipse(x, y, rx * r, ry * r, 0, 0, 7);
-        g.stroke();
-      }
     };
-    rings(cut, h / 2, cut, h * 0.47);
-    rings(w - cut, h / 2, cut, h * 0.47);
+    rings(1, "#2c1b0e");
+    rings(0.88, WOOD);
+    g.strokeStyle = "rgba(110,64,24,0.65)";
+    g.lineWidth = Math.max(1, h * 0.022);
+    for (const r of [0.62, 0.38, 0.14]) rings(r);
     return cv;
   }
 
