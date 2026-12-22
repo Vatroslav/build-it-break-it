@@ -1,7 +1,7 @@
-// Bot koji igra cijele partije kroz isti step() kao i igrac. Sluzi za mjerenje i invarijante,
-// ne za procjenu zabave.
+// Bot koji igra cijele partije kroz isti step() kao i igrac. Igra u pozadini pocetnog izbornika i sluzi
+// za mjerenje i invarijante, ne za procjenu zabave.
 (function () {
-const G = typeof require === "undefined" ? window.TAGame : require("../game.js");
+const G = typeof require === "undefined" ? window.TAGame : require("./game.js");
 
 function lcg(seed) {
   let x = seed >>> 0;

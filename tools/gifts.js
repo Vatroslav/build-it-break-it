@@ -2,7 +2,7 @@
 // Kad bot uhvati dar, isti trenutak se odigra dvaput: s darom i bez njega. Razlika je ucinak dara.
 "use strict";
 const G = require("../game.js");
-const { makeBot, play, tune } = require("./bot.js");
+const { makeBot, play, tune } = require("../bot.js");
 const N = Number(process.argv[2] || 40);
 tune(process.argv.slice(3)); // npr. node tools/gifts.js 40 zapCount=3 pierceRows=3
 const WINDOW = 8; // sekundi nakon hvatanja

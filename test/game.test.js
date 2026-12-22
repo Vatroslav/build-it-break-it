@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const G = require("../game.js");
-const { play } = require("../tools/bot.js");
+const { play } = require("../bot.js");
+const Scores = require("../scores.js");
 
 const NONE = { acts: [] };
 const run = (s, n, inp = NONE) => {
@@ -437,7 +438,7 @@ test("dev alati se ne ucitavaju iz stranice nego samo na lokalnom serveru", () =
 test("isto ime dogadaja uvijek nosi ista polja", () => {
   // app.js razlikuje dogadaje samo po imenu, pa dva razlicita pod istim imenom ruse crtanje
   const shape = {};
-  const { play } = require("../tools/bot.js");
+  const { play } = require("../bot.js");
   play(77, 0.8, {
     maxRounds: 6,
     each: (s) => {
@@ -492,4 +493,29 @@ test("lopta svaku rundu krece brze, do gornje granice, i ne preskoci reket", () 
   const start = [1, 5, 10, 14, 16, 30].map((r) => +speed(r, 0).toFixed(1));
   assert.deepEqual(start, [10, 12.8, 16.3, 19.1, 20, 20]);
   assert.ok(Math.abs(speed(30, 40) - 25) < 0.1);
+});
+
+test("rekordi: ista partija ima jedan redak, a trenutna se vidi i kad nije medu prvima", () => {
+  let list = [{ id: "old", score: 500 }];
+  for (let i = 1; i <= 12; i++) list = Scores.add(list, { id: i, score: i * 100, round: i, clean: 0, at: i });
+  assert.deepEqual(list.map((r) => r.id), [12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1], "stari rekord je zamijenjen");
+  const now = Object.assign(G.newGame(77), { score: 250, round: 4 });
+  const rows = Scores.view(Scores.add(list, Scores.entry(now, 99)), 77, 10);
+  assert.equal(rows.length, 11);
+  assert.deepEqual([rows[10].rank, rows[10].now, rows[10].round, rows[10].clean], [11, true, 4, 0]);
+  assert.equal(list.length, 12, "prikaz ne mijenja spremljeni popis");
+  now.score = 5000;
+  const again = Scores.add(Scores.add(list, Scores.entry(now, 99)), Scores.entry(now, 100));
+  assert.equal(again.filter((r) => r.id === 77).length, 1);
+  assert.equal(Scores.view(again, 77, 10)[0].id, 77);
+});
+
+test("sve sto izbornik trazi po imenu postoji u stranici i u prijevodu", () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  const html = read("index.html");
+  const window = {};
+  new Function("window", read("strings.js"))(window);
+  for (const [, key] of html.matchAll(/data-t="(\w+)"/g)) assert.equal(typeof window.TAStrings.hr[key], "string", key);
+  for (const [, id] of read("app.js").matchAll(/\$\("(\w+)"\)/g)) assert.ok(html.includes(`id="${id}"`), id);
+  for (const [, file] of html.matchAll(/src="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(__dirname, "..", file)), file);
 });

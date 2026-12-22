@@ -133,6 +133,65 @@
     }
   }
 
+  // ---------- logo ----------
+
+  // Slovo upisano u blok. Obje rijeci imaju sedam slova, koliko ima i blokova.
+  function tile(g, kind, ch, x, y, px, angle) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(angle || 0);
+    g.drawImage(drawBrick(kind, 0, px), -px / 2, -px / 2);
+    g.fillStyle = "#121214";
+    g.font = `700 ${px * 0.84}px Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif`;
+    g.textAlign = "center";
+    g.fillText(ch, 0, px * 0.27);
+    g.restore();
+  }
+
+  // Gornji red je slozen, a donji upravo razbija lopta; lopta i trag su kao u igri.
+  function logo(cv, width) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const gap = 0.42; // razmak medu rijecima, u blokovima
+    const px = Math.floor((width * dpr) / (7 + gap));
+    cv.width = Math.ceil((7 + gap) * px);
+    cv.height = Math.ceil(3.05 * px);
+    cv.style.width = cv.width / dpr + "px";
+    const g = cv.getContext("2d");
+    const at = (i) => i + (i > 4 ? gap : 0) + 0.5;
+    [..."BUILDIT"].forEach((ch, i) => tile(g, "IOTSJLZ"[i], ch, at(i) * px, 0.5 * px, px));
+    // pomak x, pomak y, kut
+    const moved = [[0, 0, 0], [0, 0, 0], [-0.03, 0.03, -0.05], [-0.07, 0.13, -0.2], [0.13, 0.2, 0.24], [0.04, 0.02, 0.05], [0, 0, 0]];
+    [..."BREAKIT"].forEach((ch, i) => {
+      const [x, y, a] = moved[i];
+      tile(g, "ZLOTIJS"[i], ch, (at(i) + x) * px, (1.56 + y) * px, px, a);
+    });
+    const x = 4.03 * px;
+    const y = 2.42 * px;
+    const u = px * 0.6; // celija igre u mjerilu loga
+    g.fillStyle = INK;
+    for (let i = 1; i <= 10; i++) {
+      const f = i / 10;
+      const back = (10 - i) * 0.15 * u;
+      g.globalAlpha = i < 10 ? f * 0.22 : 1;
+      g.beginPath();
+      g.arc(x - back * 0.42, y + back * 0.9, (i < 10 ? 0.26 * f : 0.28) * u, 0, 7);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+
+  // BIBI: kratica imena, za karticu preglednika
+  function icon(size) {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = size;
+    const g = cv.getContext("2d");
+    const px = size / 2;
+    [["O", "B", 0, 0], ["I", "I", 1, 0], ["Z", "B", 0, 1], ["J", "I", 1, 1]].forEach(([k, ch, x, y]) =>
+      tile(g, k, ch, (x + 0.5) * px, (y + 0.5) * px, px)
+    );
+    return cv.toDataURL();
+  }
+
   // Cijeli blok u malom canvasu, za Slijedi, Zamjenu i pomoc
   function miniPiece(cv, kind, cell, withGlyph) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -165,5 +224,5 @@
     }
   }
 
-  root.TAArt = { COLORS, INK, FUSE, brick, glyph, miniPiece, mix };
+  root.TAArt = { COLORS, INK, FUSE, brick, glyph, miniPiece, mix, logo, icon };
 })(window);

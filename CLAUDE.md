@@ -1,4 +1,4 @@
-# Tetris + Arkanoid
+# Build It - Break It (radno: Tetris + Arkanoid)
 
 Web igra: složiš zid blokovima, ploča se okrene i taj isti zid razbijaš loptom. Test mogu li
 Claudeove igre biti igre koje Vatra želi igrati (21.12.2026.). Čisti JavaScript, bez builda i bez
@@ -16,12 +16,13 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 | File | Sadržaj |
 |---|---|
 | `game.js` | pravila, bez ijednog dodira sa stranicom; isti seed i isti potezi daju istu partiju. Brojke za ugađanje su u `CFG` |
-| `app.js` | crtanje, kontrole, pauza, spremanje |
-| `art.js`, `audio.js` | izgled blokova, zvukovi |
+| `app.js` | crtanje, izbornik, kontrole, pauza, spremanje |
+| `art.js`, `audio.js` | izgled blokova, logo i ikona, zvukovi |
+| `scores.js` | popis rekorda |
 | `strings.js` | sav tekst, oba jezika |
 | `dev.js` | dev konzola, prijava buga i slanje zapisa partija, samo na localhostu |
 | `stats.js` | što se o partiji zapisuje |
-| `tools/bot.js`, `tools/measure.js` | bot i mjerenje tempa (`npm run measure`; proba drugih brojki: `node tools/measure.js 40 giftsPerBag=3`) |
+| `bot.js`, `tools/measure.js` | bot (igra i u pozadini početnog izbornika) i mjerenje tempa (`npm run measure`; proba drugih brojki: `node tools/measure.js 40 giftsPerBag=3`) |
 | `tools/gifts.js` | koliko koje pojačanje sruši; proba drugih brojki: `node tools/gifts.js 40 pierceRows=3` |
 | `tools/replay.js` | ponavljanje prijave buga |
 
@@ -29,7 +30,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 - `python serve.py 8811` pa http://localhost:8811. Testovi: `npm test`.
 - Verzija je u `package.json`.
 - Mobitel: Vatra ga isprobava tek kad se igra objavi (22.12.2026.). Preko kućnog Wi-Fi-ja mu se nije otvorila,
-  uzrok nije tražen. Dotad je mobitel provjeren samo u emulaciji. Prije objave treba vlastito ime (Tetris je zaštićen).
+  uzrok nije tražen. Dotad je mobitel provjeren samo u emulaciji.
 - Nakon izmjene: testovi, partija u pregledniku na širini desktopa i mobitela, konzola bez grešaka.
 
 ## Prijava buga
@@ -54,6 +55,8 @@ vodi igru bez čekanja na ekran i stane na uvjetu, `TADev.go()` je opet pušta. 
 `state()`, `load(json)`, `fill(redova)`, `toBreak()`, `give("T")`, `time(sekunde)`, `report("opis")`.
 
 ## Zamke i pouke
+- U početnom izborniku na ekranu je botova partija, a `s` je i dalje Vatrina. Botova je `s` samo unutar `playDemo`, da je
+  spremanje i rekordi nikad ne vide. `TADev.load` i `TADev.run` preskaču izbornik i odbrojavanje.
 - Bot igra puno slabije od Vatre (očisti 54-60 % rundi, on 14 od 14). Težinu suditi po njegovu zapisu,
   bota samo za usporedbu dviju inačica.
 - Vatrina stranica se sama osvježi čim se promijeni verzija u `package.json`: dizati je zadnju, a stara

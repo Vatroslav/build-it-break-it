@@ -37,6 +37,16 @@ body {
   height: 100dvh;
 }
 
+/* klizi samo iz igre u izbornik: prvi izbornik je odmah na mjestu, a povratak u igru ne smije kasniti */
+body.slide.menu #c {
+  transition: transform 0.35s ease-out;
+}
+
+/* u izborniku ploca ode udesno, da lijevo ostane mjesta za tekst */
+body.menu #c {
+  transform: translateX(var(--shift));
+}
+
 body.aiming {
   cursor: none;
 }
@@ -118,18 +128,7 @@ button:focus-visible {
 }
 
 #next li {
-  display: grid;
-  gap: 4px;
-  color: var(--dim);
-  font-size: 15px;
-}
-
-#next li:first-child {
-  color: var(--ink);
-}
-
-#next li:nth-child(n + 2) canvas {
-  opacity: 0.75;
+  line-height: 0;
 }
 
 #pauseBtn {
@@ -225,8 +224,7 @@ body.narrow #next {
   margin-top: 4px;
 }
 
-body.narrow #next li:nth-child(n + 3),
-body.narrow #next li span {
+body.narrow #next li:nth-child(n + 3) {
   display: none;
 }
 
@@ -260,11 +258,17 @@ body.menu #count {
   inset: 0;
   z-index: 5;
   display: grid;
-  place-items: center;
+  align-items: center;
   overflow-y: auto;
-  padding: 20px;
-  background: rgba(8, 8, 9, 0.93);
+  padding: 36px clamp(22px, 8vw, 150px);
+  background: rgba(8, 8, 9, 0.94);
   touch-action: pan-y;
+}
+
+/* iza izbornika se vidi igra; pauza je skriva, da stanka ne sluzi za razmisljanje */
+#overlay.start:not(.help),
+#overlay.over:not(.help) {
+  background: rgba(8, 8, 9, 0.5);
 }
 
 #card {
@@ -273,9 +277,14 @@ body.menu #count {
 
 h1 {
   margin: 0;
-  font-size: clamp(34px, 7vw, 60px);
+  font-size: clamp(34px, 7vw, 56px);
   font-weight: 600;
   line-height: 1;
+}
+
+#logo {
+  display: block;
+  max-width: 100%;
 }
 
 #ovLine {
@@ -283,41 +292,100 @@ h1 {
   font-size: 22px;
 }
 
-#ovButtons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 22px;
-  margin: 26px 0 30px;
+#btnBack {
+  margin-bottom: 18px;
 }
 
-#ovButtons .main {
-  background: var(--ink);
-  color: #0a0a0b;
-  font-size: 22px;
-  padding: 12px 30px;
-  border-radius: 6px;
+#menu {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-top: 34px;
+  font-size: 24px;
 }
 
-#ovButtons .main:hover {
-  background: #fff;
+#menu button {
+  padding: 5px 0;
+  text-align: left;
 }
 
-#ovButtons button:not(.main),
+#menu #btnMain {
+  font-size: 34px;
+}
+
+#menu small {
+  margin-left: 10px;
+  color: var(--dim);
+  font-size: 18px;
+}
+
+#menu button:not(#btnMain),
+#btnBack,
 #ovFoot button {
   color: var(--dim);
+}
+
+#menu button:hover,
+#menu button:focus-visible,
+#btnBack:hover,
+#ovFoot button:hover {
+  color: var(--ink);
+}
+
+#btnMain:hover span {
+  color: #fff;
+}
+
+#btnBack,
+#ovFoot button {
   padding: 8px 0;
 }
 
-#ovButtons button:not(.main):hover,
-#ovFoot button:hover {
+#scores {
+  margin-top: 26px;
+}
+
+#scores table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+#scores th,
+#scores td {
+  padding: 4px 28px 4px 0;
+  color: var(--dim);
+  font-weight: 400;
+  text-align: right;
+}
+
+#scores th {
+  font-size: 15px;
+}
+
+#scores td {
+  font-size: 17px;
+}
+
+#scores td:nth-child(2) {
   color: var(--ink);
+  font-size: 22px;
+}
+
+#scores tr.now td {
+  color: #fff;
+  font-weight: 600;
+}
+
+#scores p {
+  margin: 0;
+  color: var(--dim);
 }
 
 #help {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px 44px;
+  margin-top: 26px;
   font-size: 16px;
   line-height: 1.4;
 }
@@ -389,14 +457,42 @@ h2[data-t="keysTitle"] {
 }
 
 #version {
-  margin-left: auto;
   color: #5d5b57;
   font-size: 14px;
 }
 
 @media (max-width: 640px) {
   #overlay {
-    place-items: start center;
+    align-items: start;
+  }
+
+  #overlay.start:not(.help),
+  #overlay.over:not(.help) {
+    background: rgba(8, 8, 9, 0.84);
+  }
+
+  #menu {
+    gap: 12px;
+  }
+
+  /* ispod zida koji u pozadini razbija bot */
+  #overlay.start #menu {
+    margin-top: 32vh;
+  }
+
+  #menu small {
+    display: block;
+    margin: 4px 0 0;
+  }
+
+  #scores th,
+  #scores td {
+    padding-right: 20px;
+  }
+
+  #scores th:nth-child(4),
+  #scores td:nth-child(4) {
+    display: none;
   }
 
   #help {

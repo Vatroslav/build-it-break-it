@@ -2,13 +2,13 @@
 <html lang="hr">
   <head>
     <meta charset="utf-8" />
-    <title>Tetris + Arkanoid</title>
+    <title>Build It - Break It</title>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
     <meta name="theme-color" content="#0a0a0b" />
-    <link rel="icon" href="data:," />
+    <link id="icon" rel="icon" href="data:," />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -40,11 +40,32 @@
 
     <div id="overlay">
       <div id="card">
-        <h1 id="ovTitle">Tetris + Arkanoid</h1>
-        <p id="ovLine" hidden></p>
-        <div id="ovButtons">
-          <button id="btnMain" class="main"></button>
+        <button id="btnBack" data-t="back"></button>
+        <h1>
+          <canvas id="logo" role="img" aria-label="Build It - Break It"></canvas>
+          <span id="ovTitle"></span>
+        </h1>
+        <p id="ovLine"></p>
+        <div id="scores">
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th data-t="score"></th>
+                <th data-t="round"></th>
+                <th data-t="cleared"></th>
+                <th data-t="date"></th>
+              </tr>
+            </thead>
+            <tbody id="scoreRows"></tbody>
+          </table>
+          <p id="noScores" data-t="noScores"></p>
+        </div>
+        <div id="menu">
+          <button id="btnMain"><span id="mainText"></span> <small id="mainInfo"></small></button>
           <button id="btnNew"></button>
+          <button id="btnScores" data-t="scores"></button>
+          <button id="btnHelp" data-t="help"></button>
         </div>
         <div id="help">
           <ol id="how"></ol>
@@ -63,6 +84,8 @@
 
     <script src="strings.js"></script>
     <script src="game.js"></script>
+    <script src="bot.js"></script>
+    <script src="scores.js"></script>
     <script src="audio.js"></script>
     <script src="art.js"></script>
     <script src="app.js"></script>

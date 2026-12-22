@@ -87,6 +87,31 @@
   };
   document.head.append(statsJs);
 
+  // Partije odigrane prije nego sto je popis rekorda postojao (0.14.0) prepisu se iz zapisa, jednom.
+  async function oldScores() {
+    if (box.get("scoresFromLog", false)) return;
+    const res = await fetch("runs/partije.jsonl");
+    if (!res.ok) return;
+    const last = new Map();
+    for (const line of (await res.text()).trim().split("\n")) {
+      const run = JSON.parse(line);
+      last.set(run.seed, run);
+    }
+    A.addScores(
+      [...last.values()]
+        .filter((r) => !r.dev && r.rounds.length)
+        .map((r) => ({
+          id: r.seed,
+          score: r.score,
+          round: r.rounds[r.rounds.length - 1].n + (r.end === "kraj" ? 1 : 0),
+          clean: r.rounds.filter((q) => q.clean).length,
+          at: Date.parse(r.date),
+        }))
+    );
+    box.set("scoresFromLog", true);
+  }
+  oldScores();
+
   function put(change) {
     touched = true;
     const s = JSON.parse(JSON.stringify(A.state()));
@@ -186,12 +211,7 @@
     bot: (skill) => {
       botOn = skill !== false;
       if (!botOn) return A.auto(null);
-      return new Promise((done) => {
-        const el = document.createElement("script");
-        el.src = "tools/bot.js";
-        el.onload = () => done(A.auto(root.TABot.makeBot(Date.now(), skill)));
-        document.head.append(el);
-      });
+      return A.auto(root.TABot.makeBot(Date.now(), skill));
     },
     time: (sec) => put((s) => (s.time = sec)),
     give: (kind) => put((s) => s.gifts.push({ k: kind, x: s.paddle.x, y: 15 })),

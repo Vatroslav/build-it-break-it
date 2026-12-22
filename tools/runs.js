@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const G = require("../game.js");
 const Stats = require("../stats.js");
-const { play } = require("./bot.js");
+const { play } = require("../bot.js");
 const NAMES = { I: "Proboj", O: "Bomba", T: "Tri lopte", S: "Ljepljivi reket", Z: "Munja", L: "Dugi reket", J: "Jos vremena" };
 const sum = (a, f) => a.reduce((x, y) => x + f(y), 0);
 const arg = process.argv[2];

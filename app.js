@@ -4,6 +4,7 @@
   const G = window.TAGame;
   const Art = window.TAArt;
   const Snd = window.TAAudio;
+  const Scores = window.TAScores;
   const { W, H, LIMIT, TICK, CFG } = G;
   const $ = (id) => document.getElementById(id);
   const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -31,7 +32,9 @@
 
   let lang = store.get("lang", "hr") === "en" ? "en" : "hr";
   let muted = store.get("muted", false) === true;
-  let best = Number(store.get("best", 0)) || 0;
+  // Do 0.14.0 se pamtio samo najbolji broj bodova.
+  const oldBest = Number(store.get("best", 0)) || 0;
+  let scores = store.get("scores", null) || (oldBest ? [{ id: "old", score: oldBest }] : []);
   let version = "";
   const T = () => window.TAStrings[lang];
   const num = (n) => n.toLocaleString(lang === "hr" ? "hr-HR" : "en-US", { useGrouping: "always" });
@@ -40,6 +43,8 @@
 
   let s = null;
   let mode = "start"; // start | play | pause | over
+  let page = "menu"; // menu | scores | help, dok se ne igra
+  let sure = false; // prvi klik na Novu partiju samo pita, da partija ne propadne na krivi klik
   let frozen = false;
   let touch = matchMedia("(pointer: coarse)").matches;
   let auto = null;
@@ -93,10 +98,13 @@
     board.width = Math.round((W + 2 * RIM) * px);
     board.height = Math.round((H + 2 * RIM) * px);
     document.body.classList.toggle("narrow", view.narrow);
+    const free = (view.w - (W + 1.5) * view.cell) / 2;
+    view.shift = view.narrow ? 0 : clamp(view.w * 0.22, 0, Math.max(0, free - 24));
     const st = document.documentElement.style;
     st.setProperty("--bx", view.bx + "px");
     st.setProperty("--by", view.by + "px");
     st.setProperty("--cell", view.cell + "px");
+    st.setProperty("--shift", view.shift + "px");
     hud.key = "";
   }
 
@@ -319,7 +327,8 @@
   function drawPaddle(g) {
     const p = s.paddle;
     const y = CFG.paddleY + fx.paddleHit * 0.12;
-    const x = p.x - p.w / 2;
+    const mid = p.x + lead();
+    const x = mid - p.w / 2;
     g.fillStyle = "#77757a";
     g.beginPath();
     g.roundRect(x, y + 0.06, p.w, 0.44, 0.22);
@@ -331,13 +340,13 @@
     if (s.fx.long > 0) {
       g.fillStyle = Art.COLORS.L;
       const part = clamp(s.fx.long / CFG.longTime, 0, 1);
-      g.fillRect(p.x - (p.w / 2 - 0.3) * part, y + 0.15, (p.w - 0.6) * part, 0.07);
+      g.fillRect(mid - (p.w / 2 - 0.3) * part, y + 0.15, (p.w - 0.6) * part, 0.07);
     }
     if (s.fx.sticky > 0) {
       g.fillStyle = Art.COLORS.S;
       for (let i = 0; i < s.fx.sticky; i++) {
         g.beginPath();
-        g.arc(p.x + (i - (s.fx.sticky - 1) / 2) * 0.4, y - 0.02, 0.11, Math.PI, 0);
+        g.arc(mid + (i - (s.fx.sticky - 1) / 2) * 0.4, y - 0.02, 0.11, Math.PI, 0);
         g.fill();
       }
     }
@@ -345,7 +354,7 @@
 
   function drawBalls(g, a) {
     for (const b of s.balls) {
-      const x = b.ox === undefined ? b.x : b.ox + (b.x - b.ox) * a;
+      const x = (b.ox === undefined ? b.x : b.ox + (b.x - b.ox) * a) + (b.stuck ? lead() : 0);
       const y = b.oy === undefined ? b.y : b.oy + (b.y - b.oy) * a;
       const trail = fx.trails.get(b) || [];
       const pierce = s.fx.pierce > 0;
@@ -510,6 +519,7 @@
     g.save();
     g.translate(view.bx, view.by);
     g.scale(view.cell, view.cell);
+    if (wait > 0) drawWait(g);
     if (s.phase === "build") drawPiece(g);
     drawFx(g); // krhotine idu ispod dara, lopte i reketa, da ih ne prekriju
     if (s.phase === "break") {
@@ -519,6 +529,7 @@
       g.rect(0, 0, W, H);
       g.clip();
       drawGifts(g);
+      if (wait > 0) drawCourse(g);
       drawBalls(g, a);
       drawPaddle(g);
       g.restore();
@@ -554,6 +565,73 @@
       });
     }
     g.restore();
+  }
+
+  // ---------- odbrojavanje kod nastavka ----------
+
+  let wait = 0; // sekundi do nastavka
+
+  // Reket vec slusa igraca, a pravila stoje: na prvi korak ionako skoci tamo gdje je mis.
+  const lead = () => (wait > 0 && s.phase === "break" ? clamp(input.px, s.paddle.w / 2, W - s.paddle.w / 2) - s.paddle.x : 0);
+
+  function countdown(dt) {
+    const before = Math.ceil(wait);
+    wait -= dt;
+    if (wait > 0 && Math.ceil(wait) !== before) sound("tick");
+    if (input.dir) input.px = clamp(input.px + input.dir * 17 * dt, 0, W);
+    input.acts = [];
+    input.launch = false;
+  }
+
+  function drawWait(g) {
+    const part = wait - Math.floor(wait);
+    inPixels(g, W / 2, H / 2, () => {
+      g.globalAlpha = 0.3 + 0.5 * part;
+      g.fillStyle = Art.INK;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      setFont(g, view.cell * (4 + part * 0.6));
+      g.fillText(Math.ceil(wait), 0, 0);
+      g.globalAlpha = 1;
+    });
+  }
+
+  // Kamo svaka lopta krece: tockice teku smjerom leta i odbiju se od ruba ploce, strelica je na kraju.
+  function drawCourse(g) {
+    const R = CFG.ballBox;
+    const STEP = 0.05;
+    g.fillStyle = Art.INK;
+    for (const b of s.balls) {
+      if (b.stuck) continue;
+      let { x, y, vx, vy } = b;
+      const path = [];
+      for (let d = 0; d < 4; d += STEP) {
+        x += vx * STEP;
+        y += vy * STEP;
+        if ((x < R && vx < 0) || (x > W - R && vx > 0)) vx = -vx;
+        if (y < R && vy < 0) vy = -vy;
+        const row = s.grid[Math.floor(y)];
+        // tik uz blok ostane kratka strelica preko njega, da se smjer uvijek vidi
+        if (d > 1 && (y > H || (row && row[Math.floor(x)]))) break;
+        path.push([x, y]);
+      }
+      const flow = Math.floor(((performance.now() / 450) % 1) * 10);
+      for (let i = 8 + flow; i < path.length - 6; i += 10) {
+        g.beginPath();
+        g.arc(path[i][0], path[i][1], 0.075, 0, 7);
+        g.fill();
+      }
+      const [ex, ey] = path[path.length - 1];
+      g.save();
+      g.translate(ex, ey);
+      g.rotate(Math.atan2(vy, vx));
+      g.beginPath();
+      g.moveTo(0.28, 0);
+      g.lineTo(-0.2, -0.26);
+      g.lineTo(-0.2, 0.26);
+      g.fill();
+      g.restore();
+    }
   }
 
   function drawFxText(g) {
@@ -602,13 +680,13 @@
   }
 
   function banner(text, sec) {
-    fx.banner = { text, life: sec, max: sec };
+    if (!quiet) fx.banner = { text, life: sec, max: sec };
   }
 
   function onEvent(e) {
-    if (e.type === "move") Snd.play("move");
-    if (e.type === "rotate") Snd.play("rotate");
-    if (e.type === "hold") Snd.play("hold");
+    if (e.type === "move") sound("move");
+    if (e.type === "rotate") sound("rotate");
+    if (e.type === "hold") sound("hold");
     if (e.type === "drop") {
       fx.trauma = Math.max(fx.trauma, 0.22);
       for (const [x, y] of e.cells)
@@ -616,30 +694,30 @@
           fx.sparks.push({ x: x + rnd(0.1, 0.9), y: H - y - rnd(0, 1), vx: 0, vy: rnd(8, 22), life: rnd(0.08, 0.2), color: Art.COLORS[e.kind] });
     }
     if (e.type === "lock") {
-      Snd.play("lock", e.hard);
+      sound("lock", e.hard);
       for (const [x, y] of e.cells) fx.lockFlash.push({ x, y: H - 1 - y, life: 0.12 });
     }
     if (e.type === "hot") {
-      Snd.play("hot", e.rows.length);
+      sound("hot", e.rows.length);
       for (const r of e.rows)
         for (let x = 0; x <= W; x += 0.5) sparks(x, s.phase === "break" ? r + 0.5 : H - 0.5 - r, 2, Art.FUSE, 6);
     }
     if (e.type === "flip") {
-      Snd.play("flip");
+      sound("flip");
       fx.slide.clear();
       clunked = false;
       if (e.to === "break") banner(T().roundN(s.round), 1.1);
     }
-    if (e.type === "launch") Snd.play("launch");
-    if (e.type === "wall") Snd.play("wall");
+    if (e.type === "launch") sound("launch");
+    if (e.type === "wall") sound("wall");
     if (e.type === "paddle") {
-      Snd.play("paddle", e.off);
+      sound("paddle", e.off);
       fx.paddleHit = 1;
       sparks(e.x, CFG.paddleY, 4, Art.INK, 5);
     }
     if (e.type === "break") {
       fx.hit = e.at;
-      if (e.cause === "ball" || e.cause === "pierce") Snd.play("brick", e.chain);
+      if (e.cause === "ball" || e.cause === "pierce") sound("brick", e.chain);
       const wide = e.cells.length > 3;
       for (const c of e.cells) {
         const dist = Math.abs(c.c - e.at[1]) + Math.abs(c.r - e.at[0]);
@@ -648,19 +726,19 @@
       }
     }
     if (e.type === "row") {
-      Snd.play("row");
+      sound("row");
       fx.trauma = Math.min(1, fx.trauma + 0.4);
       fx.stop = Math.max(fx.stop, 0.06);
     }
     if (e.type === "settle") toss(e);
     if (e.type === "bomb") {
-      Snd.play("bomb");
+      sound("bomb");
       fx.trauma = Math.min(1, fx.trauma + 0.55);
       fx.stop = Math.max(fx.stop, 0.07);
       fx.rings.push({ x: e.c + 0.5, y: e.r + 0.5, r: 3.4, life: 0.4, max: 0.4, color: Art.COLORS.O });
     }
     if (e.type === "zap") {
-      Snd.play("zap");
+      sound("zap");
       fx.trauma = Math.min(1, fx.trauma + 0.35);
       for (const [r, c] of e.cells) {
         const pts = [[e.x, CFG.paddleY]];
@@ -679,29 +757,34 @@
       });
     }
     if (e.type === "gift") {
-      Snd.play("gift");
+      sound("gift");
       sparks(e.x, CFG.paddleY, 16, Art.COLORS[e.kind], 9);
       // dva dara odjednom: drugi natpis ide iznad prvoga
       const above = fx.texts.filter((q) => q.name).reduce((y, q) => Math.min(y, q.y - 1), CFG.paddleY - 1.2);
       fx.texts.push({ name: true, x: e.x, y: above, vy: -1.4, life: 1.2, size: 0.78, color: Art.COLORS[e.kind], text: T().gifts[e.kind][0] });
     }
     if (e.type === "lost") {
-      Snd.play("lost");
+      sound("lost");
       fx.trauma = Math.max(fx.trauma, 0.35);
       fx.texts.push({ x: s.paddle.x, y: CFG.paddleY - 1.4, vy: -0.8, life: 1.1, size: 0.8, color: "#ff6a52", text: "\u2212" + -e.pts });
     }
     if (e.type === "roundEnd") {
-      Snd.play(e.clean ? "clean" : "timeUp");
+      sound(e.clean ? "clean" : "timeUp");
       banner(e.clean ? T().clean(e.bonus) : T().rest(e.rest), 1.7);
-      save();
+      if (!quiet) save();
     }
-    if (e.type === "over") {
-      Snd.play("over");
+    if (e.type === "over" && !quiet) {
+      sound("over");
       finish();
     }
   }
 
   let clunked = true;
+  let quiet = false; // igra u pozadini izbornika je bez zvuka i natpisa
+
+  function sound(name, arg) {
+    if (!quiet) Snd.play(name, arg);
+  }
 
   // ---------- zid se zatvara ----------
 
@@ -741,7 +824,7 @@
         for (const [y, x] of cells) fx.slide.set(s.grid[y][x], b);
       }
     }
-    Snd.play("pull", e.rows);
+    sound("pull", e.rows);
   }
 
   function middle(b) {
@@ -758,7 +841,7 @@
 
   function slam(b) {
     fx.landed++;
-    Snd.play("slam", fx.landed);
+    sound("slam", fx.landed);
     fx.trauma = Math.min(0.75, fx.trauma + 0.03 * b.cells.length);
     fx.bumpV -= 0.55 * b.cells.length;
     for (const [r, c] of b.cells) {
@@ -831,7 +914,7 @@
         b.hit = true;
       }
       if (!fx.slide.size && fx.landed > 3) {
-        Snd.play("shut");
+        sound("shut");
         fx.trauma = Math.min(0.8, fx.trauma + 0.25);
       }
     }
@@ -896,33 +979,28 @@
     hud.shown += (s.score - hud.shown) * Math.min(1, dt * 14);
     if (Math.abs(s.score - hud.shown) < 1) hud.shown = s.score;
     $("score").textContent = num(Math.round(hud.shown));
+    $("best").textContent = num(Math.max(best(), s.score));
     const breaking = s.phase === "break" || s.phase === "toBreak";
     const sec = Math.ceil(s.phase === "break" ? s.time : CFG.breakTime);
     const count = $("count");
     count.textContent = breaking ? T().seconds(sec) : s.phase === "build" ? T().blocksLeft(s.left) : "";
     count.classList.toggle("hurry", s.phase === "break" && s.time < 6);
-    const key = [JSON.stringify([s.queue, s.hold]), s.held, s.round, best, lang, view.cell, view.narrow, s.phase === "build"].join("|");
+    const key = [JSON.stringify([s.queue, s.hold]), s.held, s.round, lang, view.cell, view.narrow, s.phase === "build"].join("|");
     if (key === hud.key) return;
     hud.key = key;
     $("round").textContent = s.round;
-    $("best").textContent = num(best);
     $("hold").classList.toggle("used", s.held);
     const mini = view.narrow ? 13 : clamp(Math.round(view.cell * 0.62), 14, 24);
     Art.miniPiece($("holdCanvas"), s.hold && s.hold.k, mini, s.hold && s.hold.gift);
     const list = $("next");
     list.textContent = "";
-    for (const { k, gift } of s.queue.slice(0, 4)) {
+    s.queue.slice(0, 4).forEach(({ k, gift }, i) => {
       const li = document.createElement("li");
       const cv = document.createElement("canvas");
-      Art.miniPiece(cv, k, mini, gift);
+      Art.miniPiece(cv, k, i || view.narrow ? mini : Math.round(mini * 1.3), gift);
       li.append(cv);
-      if (gift) {
-        const name = document.createElement("span");
-        name.textContent = T().gifts[k][0];
-        li.append(name);
-      }
       list.append(li);
-    }
+    });
   }
 
   // ---------- izbornik ----------
@@ -938,6 +1016,35 @@
       div.append(dt, dd);
       el.append(div);
     }
+  }
+
+  const running = () => s && s.tick > 0 && s.phase !== "over";
+
+  function scoreRows() {
+    const list = running() ? Scores.add(scores, Scores.entry(s, Date.now())) : scores;
+    const rows = Scores.view(list, s && s.tick > 0 ? s.seed : null, 10);
+    $("scoreRows").textContent = "";
+    for (const r of rows) {
+      const tr = document.createElement("tr");
+      tr.classList.toggle("now", r.now);
+      const date = r.at ? new Date(r.at).toLocaleDateString(lang === "hr" ? "hr-HR" : "en-GB") : "";
+      const known = r.round !== undefined;
+      for (const v of [r.rank + ".", num(r.score), known ? r.round : "", known ? r.clean : "", r.now && running() ? T().running : date]) {
+        const td = document.createElement("td");
+        td.textContent = v;
+        tr.append(td);
+      }
+      $("scoreRows").append(tr);
+    }
+    document.querySelector("#scores table").hidden = !rows.length;
+    $("noScores").hidden = rows.length > 0;
+  }
+
+  function open(name) {
+    page = name;
+    sure = false;
+    texts();
+    $("overlay").scrollTop = 0;
   }
 
   function texts() {
@@ -966,21 +1073,33 @@
     rowsInto($("keys"), touch ? t.touch : t.keys);
     $("btnSound").textContent = muted ? t.soundOff : t.soundOn;
     $("btnLang").textContent = t.language;
-    const saved = mode === "start" && s && s.tick > 0;
-    $("ovTitle").textContent = mode === "pause" ? t.pause : mode === "over" ? t.over : "Tetris + Arkanoid";
-    $("btnMain").textContent = mode === "pause" || saved ? t.resume : mode === "over" ? t.again : t.play;
-    $("btnNew").textContent = t.newGame;
-    $("btnNew").hidden = !(mode === "pause" || saved);
-    const line = $("ovLine");
-    line.hidden = !(mode === "over" || saved);
-    if (mode === "over") line.textContent = t.overLine(num(s.score), s.round) + (newBest ? ". " + t.newBest + "!" : "");
-    else if (saved) line.textContent = t.overLine(num(s.score), s.round);
-    $("help").hidden = mode === "over";
+    if (!$("logo").style.width) Art.logo($("logo"), view.narrow ? Math.min(440, view.w - 44) : clamp(view.w * 0.34, 240, 440));
+    const menu = page === "menu";
+    const brand = menu && mode === "start";
+    const heading = { scores: t.scores, help: t.help }[page] || { pause: t.pause, over: t.over }[mode] || "";
+    $("logo").hidden = !brand;
+    $("ovTitle").textContent = heading;
+    $("ovLine").hidden = !(menu && mode === "over");
+    $("ovLine").textContent = t.overLine(num(s.score), s.round) + (newBest ? ". " + t.newBest + "!" : "");
+    $("btnBack").hidden = menu;
+    $("menu").hidden = !menu;
+    $("mainText").textContent = running() ? t.resume : mode === "over" ? t.again : t.play;
+    $("mainInfo").textContent = running() ? t.overLine(num(s.score), s.round) : "";
+    $("btnNew").hidden = !running();
+    $("btnNew").textContent = sure ? t.newGameSure : t.newGame;
+    $("btnScores").hidden = mode === "over";
+    const list = page === "scores" || (menu && mode === "over");
+    $("scores").hidden = !list;
+    if (list) scoreRows();
+    $("help").hidden = page !== "help";
+    $("overlay").className = mode + " " + page;
     hud.key = "";
   }
 
   function setMode(m) {
     mode = m;
+    page = "menu";
+    sure = false;
     $("overlay").hidden = m === "play";
     document.body.classList.toggle("menu", m !== "play");
     if (m !== "play") {
@@ -1006,13 +1125,18 @@
   const hooks = { step: null, save: null };
 
   let newBest = false;
+  const best = () => (scores.length ? scores[0].score : 0);
+
+  // Partija ide na popis kad zavrsi i kad je igrac prekine Novom partijom.
+  function keep() {
+    if (auto || !s.score) return;
+    scores = Scores.add(scores, Scores.entry(s, Date.now()));
+    store.set("scores", scores);
+  }
 
   function finish() {
-    newBest = s.score > best;
-    if (newBest) {
-      best = s.score;
-      store.set("best", best);
-    }
+    newBest = s.score > best();
+    keep();
     store.set("run", null);
     setTimeout(() => {
       if (s.phase === "over" && mode === "play") setMode("over");
@@ -1032,8 +1156,14 @@
 
   function begin(fresh) {
     Snd.wake();
+    const goOn = running() && !fresh;
+    if (running() && fresh) keep();
+    if (mode === "start") clearFx();
+    demo = null;
     if (fresh || !s || s.phase === "over") start();
-    grace = s.phase === "break" ? 0.6 : 0;
+    wait = goOn ? 3 : 0;
+    if (goOn) sound("tick");
+    document.body.classList.add("slide");
     setMode("play");
   }
 
@@ -1055,7 +1185,6 @@
 
   let acc = 0;
   let lastTime = 0;
-  let grace = 0;
 
   function tick() {
     const inp = { acts: input.acts.splice(0), soft: input.soft, launch: input.launch, px: null };
@@ -1076,10 +1205,10 @@
     G.step(s, used);
     if (hooks.step) hooks.step(s);
     for (const e of s.events) onEvent(e);
-    if (s.phase === "break" && s.time < 5.01 && Math.ceil(before) !== Math.ceil(s.time)) Snd.play("tick");
+    if (s.phase === "break" && s.time < 5.01 && Math.ceil(before) !== Math.ceil(s.time)) sound("tick");
     if (!clunked && (s.phase === "toBreak" || s.phase === "toBuild") && 1 - s.wait / CFG.flipTicks > 0.7) {
       clunked = true;
-      Snd.play("clunk");
+      sound("clunk");
       fx.trauma = Math.max(fx.trauma, 0.5);
     }
     if (phase !== s.phase) {
@@ -1108,10 +1237,51 @@
     requestAnimationFrame(frame);
   }
 
+  // ---------- igra u pozadini izbornika ----------
+
+  // Na pocetnom izborniku bot igra svoju partiju. Ona je `s` samo dok traje playDemo, pa je spremanje,
+  // popis rekorda i zapis partija nikad ne vide.
+  let demo = null;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function newDemo() {
+    const seed = (Math.random() * 4294967296) >>> 0;
+    demo = { s: G.newGame(seed), bot: window.TABot.makeBot(seed, 0.8), acc: 0 };
+    // krece od drugog razbijanja, da se odmah ima sto vidjeti
+    for (let i = 0; i < 20000 && !(demo.s.phase === "break" && demo.s.round === 2); i++) G.step(demo.s, demo.bot(demo.s));
+  }
+
+  function playDemo(dt) {
+    const real = s;
+    s = demo.s;
+    quiet = true;
+    if (fx.stop > 0) fx.stop -= dt;
+    else if (!still) demo.acc += dt;
+    while (demo.acc >= TICK) {
+      demo.acc -= TICK;
+      for (const b of s.balls) {
+        b.ox = b.x;
+        b.oy = b.y;
+      }
+      // bot slaze brze od covjeka, pa u slaganju odigra tek svaki treci potez
+      G.step(s, s.phase === "build" && s.tick % 24 ? { acts: [] } : demo.bot(s));
+      for (const e of s.events) onEvent(e);
+    }
+    if (!still) updateFx(dt);
+    render(demo.acc / TICK);
+    if (s.phase === "over") {
+      clearFx();
+      newDemo();
+    }
+    quiet = false;
+    s = real;
+  }
+
   function advance(dt, now) {
-    if (mode === "play" && !frozen) {
-      if (grace > 0) grace -= dt;
-      else if (fx.stop > 0) fx.stop -= dt;
+    if (mode === "start" && demo) return playDemo(dt);
+    if (mode === "play" && !frozen && wait > 0) countdown(dt);
+    else if (mode === "play" && !frozen) {
+      if (fx.stop > 0) fx.stop -= dt;
       else {
         repeatKeys(now);
         acc += dt;
@@ -1141,7 +1311,16 @@
   addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (mode !== "play") {
-      if (e.code === "Escape" && mode === "pause") begin(false);
+      if (e.code === "Escape" && page !== "menu") open("menu");
+      else if (e.code === "Escape" && mode === "pause") begin(false);
+      if (page !== "menu") return;
+      const step = { ArrowDown: 1, KeyS: 1, ArrowUp: -1, KeyW: -1 }[e.code];
+      if (step) {
+        const list = [...document.querySelectorAll("#menu button:not([hidden])")];
+        const i = list.indexOf(document.activeElement);
+        list[i < 0 ? (step > 0 ? 0 : list.length - 1) : (i + step + list.length) % list.length].focus();
+        e.preventDefault();
+      }
       // Razmak namjerno ne pokrece novu partiju: lako ga se stisne u zaru, tik nakon kraja
       if (e.code === "Enter" && e.target === document.body) begin(false);
       return;
@@ -1250,7 +1429,14 @@
     pause();
   });
   $("btnMain").addEventListener("click", () => begin(false));
-  $("btnNew").addEventListener("click", () => begin(true));
+  $("btnNew").addEventListener("click", () => {
+    if (sure || !s.score) return begin(true);
+    sure = true;
+    texts();
+  });
+  $("btnScores").addEventListener("click", () => open("scores"));
+  $("btnHelp").addEventListener("click", () => open("help"));
+  $("btnBack").addEventListener("click", () => open("menu"));
   $("btnSound").addEventListener("click", () => {
     muted = !muted;
     store.set("muted", muted);
@@ -1275,9 +1461,11 @@
       hooks,
       state: () => s,
       setState: (state) => {
+        demo = null;
         start(state);
+        wait = 0;
         hud.key = "";
-        if (mode !== "play") begin(false);
+        if (mode !== "play") setMode("play");
       },
       freeze: (on) => {
         frozen = on;
@@ -1290,6 +1478,7 @@
       // Vodi igru bez cekanja na ekran, sliku po sliku, dok uvjet ne bude ispunjen ili ne istekne vrijeme.
       run: (sec, until) => {
         frozen = false;
+        demo = null;
         if (mode !== "play") setMode("play");
         let t = 0;
         for (; t < sec; t += 1 / 60) {
@@ -1300,6 +1489,12 @@
         return `${s.phase} runda ${s.round} t=${s.time.toFixed(1)} wait=${s.wait} zid=${G.countBricks(s)} bodovi=${s.score}`;
       },
       mode: () => mode,
+      // dev.js jednom prepise partije iz zapisa u popis rekorda; ona koja jos traje nije na popisu
+      addScores: (runs) => {
+        for (const r of runs) if (!running() || r.id !== s.seed) scores = Scores.add(scores, r);
+        store.set("scores", scores);
+        texts();
+      },
       fx,
     };
     const el = document.createElement("script");
@@ -1308,9 +1503,11 @@
   }
 
   Snd.setMuted(muted);
+  $("icon").href = Art.icon(64);
   layout();
   const saved = store.get("run", null);
   start(saved && saved.phase !== "over" ? G.upgrade(saved) : null);
+  newDemo();
   setMode("start");
   fetch("package.json")
     .then((r) => r.json())
