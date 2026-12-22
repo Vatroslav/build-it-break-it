@@ -214,7 +214,7 @@
       return A.auto(root.TABot.makeBot(Date.now(), skill));
     },
     time: (sec) => put((s) => (s.time = sec)),
-    give: (kind) => put((s) => s.gifts.push({ k: kind, x: s.paddle.x, y: 15 })),
+    give: (kind) => put((s) => s.gifts.push({ k: kind, from: kind, x: s.paddle.x, y: 15 })),
     toBreak: () =>
       put((s) => {
         s.piece = null;

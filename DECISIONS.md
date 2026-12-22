@@ -12,8 +12,11 @@ Vatra: "Poboljšaj kako izgleda Sound i Music on/off te izbor jezika. Trenutno j
 Vatra: "Mislim da bi powerupovi trebali biti nasumično u različitim tetromino. Trenutno su uvijek isti u istima."
 - **Bilo koji blok može nositi bilo koje pojačanje.** Nasumično se bira i koja dva od sedam blokova ga nose i koje je. Svako
   se i dalje pojavljuje podjednako često.
-- **Na bloku je znak u boji bloka,** a pojačanje koje pada ima svoju stalnu boju, istu kao njegov učinak (narančast reket,
-  tirkizni trag Proboja). Pod Kako se igra zato više nisu nacrtani blokovi, nego pojačanja kako padaju.
+- **Pojačanje koje padne je u boji bloka iz kojeg je ispalo** (od 0.19.2). Vatra: "Zar nema više smisla da je boja powerupa
+  ista kao blok koji ga je ispustio?" Boja tako uvijek znači blok, a vrstu govori samo znak. U 0.19.0 je svaka vrsta imala
+  svoju boju, pa je ista boja značila dvije stvari. Natpis i iskre kod hvatanja prate boju bloka.
+- **Pod Kako se igra su pojačanja boje drva,** da ne izgleda kao da boja nešto govori.
+- Učinak ima stalnu boju (narančast dugi reket, tirkizni trag Proboja), jer po njoj vidiš što je trenutno uključeno.
 - **Težina je ista:** bot (vještina 0,8, po 80 partija) očisti 10,4 % rundi prema 10,7 %, i uhvati 1,73 pojačanja po rundi
   prema 1,74.
 - Partija koja traje zadrži pojačanja koja su već na blokovima; miješaju se tek novi blokovi.

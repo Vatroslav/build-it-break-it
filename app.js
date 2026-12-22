@@ -440,7 +440,7 @@
     for (const q of s.gifts) {
       g.save();
       g.translate(q.x, q.y);
-      Art.capsule(g, q.k);
+      Art.capsule(g, q.k, q.from);
       g.restore();
     }
   }
@@ -786,10 +786,10 @@
     }
     if (e.type === "gift") {
       sound("gift");
-      sparks(e.x, CFG.paddleY, 16, Art.COLORS[e.kind], 9);
+      sparks(e.x, CFG.paddleY, 16, Art.COLORS[e.from], 9);
       // dva dara odjednom: drugi natpis ide iznad prvoga
       const above = fx.texts.filter((q) => q.name).reduce((y, q) => Math.min(y, q.y - 1), CFG.paddleY - 1.2);
-      fx.texts.push({ name: true, x: e.x, y: above, vy: -1.4, life: 1.2, size: 0.78, color: Art.COLORS[e.kind], text: T().gifts[e.kind][0] });
+      fx.texts.push({ name: true, x: e.x, y: above, vy: -1.4, life: 1.2, size: 0.78, color: Art.COLORS[e.from], text: T().gifts[e.kind][0] });
     }
     if (e.type === "lost") {
       sound("lost");

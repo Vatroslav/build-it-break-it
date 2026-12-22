@@ -315,7 +315,7 @@
     const cell = s.grid[r][c];
     s.grid[r][c] = null;
     if (cell.gift) {
-      s.gifts.push({ k: cell.gift, x: c + 0.5, y: r + 0.5 });
+      s.gifts.push({ k: cell.gift, from: cell.k, x: c + 0.5, y: r + 0.5 });
       emit(s, "giftDrop", { kind: cell.gift });
     }
     return cell;
@@ -546,7 +546,7 @@
   function takeGift(s, g) {
     s.score += CFG.pts.gift;
     s.stats.gifts++;
-    emit(s, "gift", { kind: g.k, x: g.x });
+    emit(s, "gift", { kind: g.k, from: g.from, x: g.x });
     if (g.k === "I") s.fx.pierce = CFG.pierceRows;
     if (g.k === "O") s.fx.bomb++;
     if (g.k === "L") s.fx.long = CFG.longTime;
@@ -660,7 +660,7 @@
 
   function newGame(seed) {
     const s = {
-      v: 4,
+      v: 5,
       seed: seed >>> 0,
       rng: seed >>> 0,
       tick: 0,
@@ -724,7 +724,12 @@
       for (const b of [...s.grid.flat(), ...s.queue, s.hold, s.piece]) if (b) b.gift = b.gift ? b.k : null;
       s.v = 4;
     }
-    if (s.v !== 4) return null;
+    // Prije 0.19.2 je pojacanje koje pada imalo boju po svojoj vrsti, a ne po bloku.
+    if (s.v === 4) {
+      for (const g of s.gifts) g.from = g.k;
+      s.v = 5;
+    }
+    if (s.v !== 5) return null;
     // Runda zapoceta dok je blokova smjelo biti vise: visak se ne slaze.
     const extra = s.quota - CFG.maxQuota;
     if (extra > 0 && s.phase === "build") {

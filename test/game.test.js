@@ -138,7 +138,9 @@ test("partija od prije 0.19.0 zadrzi pojacanja koja su vec bila na blokovima", (
   for (const c of old.grid.flat()) if (c) c.gift = c.gift !== null && c.k === "T";
   old.queue = [{ k: "S", gift: true }, { k: "I", gift: false }];
   old.hold = { k: "J", gift: true };
+  old.gifts = [{ k: "O", x: 3, y: 5 }];
   const up = G.upgrade(old);
+  assert.deepEqual(up.gifts, [{ k: "O", from: "O", x: 3, y: 5 }]);
   assert.deepEqual(up.grid.flat().filter((c) => c && c.gift).map((c) => c.gift), ["T"]);
   assert.deepEqual([...up.queue, up.hold].map((b) => b.gift), ["S", null, "J"]);
 });
@@ -272,7 +274,7 @@ test("nakon svakog razbijanja sve preostalo visi o stropu", () => {
 test("dar pada cim se razbije celija sa znakom, a ostale celije bloka ne daju nista", () => {
   const first = breaking(["AA........", "AA........"], { A: "T" }, { A: "Z" });
   G.destroy(first, [[0, 0]], "ball");
-  assert.deepEqual(first.gifts, [{ k: "Z", x: 0.5, y: 0.5 }]); // pojacanje sa znaka, ne po obliku bloka
+  assert.deepEqual(first.gifts, [{ k: "Z", from: "T", x: 0.5, y: 0.5 }]); // vrsta sa znaka, boja od bloka
   while (G.countBricks(first)) G.destroy(first, [[0, first.grid[0].findIndex(Boolean)]], "ball");
   assert.equal(first.gifts.length, 1);
   const last = breaking(["AA........", "AA........"], { A: "T" });

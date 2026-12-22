@@ -159,7 +159,8 @@
   }
 
   // Boja znaka na bloku. Neprozirna je, jer se potezi znaka preklapaju pa bi preklop bio tamniji.
-  const ink = (kind) => mix(paint(kind), "#0a0a0b", 0.74);
+  const darken = (color) => mix(color, "#0a0a0b", 0.74);
+  const ink = (kind) => darken(paint(kind));
 
   // Znak pojacanja u kvadratu stranice 1 oko (0, 0)
   function glyph(g, kind) {
@@ -277,9 +278,10 @@
     return cv.toDataURL();
   }
 
-  // Pojacanje koje pada, oko (0, 0). Ima svoju boju, ma iz kojeg bloka ispalo.
-  function capsule(g, kind) {
-    g.fillStyle = paint(kind);
+  // Pojacanje koje pada, oko (0, 0), u boji bloka `from` iz kojeg je ispalo. Bez bloka je boje drva: vrstu govori znak.
+  function capsule(g, kind, from) {
+    const color = from ? paint(from) : BOARD.paddle;
+    g.fillStyle = color;
     g.beginPath();
     g.roundRect(-0.6, -0.38, 1.2, 0.76, 0.38);
     g.fill();
@@ -289,7 +291,7 @@
     g.fill();
     g.save();
     g.scale(0.66, 0.66);
-    g.fillStyle = g.strokeStyle = ink(kind);
+    g.fillStyle = g.strokeStyle = darken(color);
     glyph(g, kind);
     g.restore();
   }
