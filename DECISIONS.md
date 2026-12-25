@@ -2,6 +2,10 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.26.1, jezik prati preglednik
+- Igra je na Vatrinu portfoliju, koji je na engleskom, a svima se otvarala na hrvatskom. **Prvi put se otvori na hrvatskom samo ako je
+  hrvatski među jezicima preglednika, inače na engleskom** (Vatra: "Da, napravi to"). Tko je jezik sam odabrao, ostaje mu.
+
 ## 2026-12-25 - računalo je glavno, mobitel je sporedan
 - Vatra: "Ma nije dobro na mobitelu. Na dnu iskoči Chrome upozorenje kako izaći iz full screen, tetris komande su pipljave... Bolje je
   na kompu."

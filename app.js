@@ -31,7 +31,9 @@
     },
   };
 
-  let lang = store.get("lang", "hr") === "en" ? "en" : "hr";
+  // Dok igrac sam ne odabere: hrvatski ako mu je medu jezicima preglednika, inace engleski.
+  const croatian = (navigator.languages || [navigator.language]).some((l) => l.toLowerCase().split("-")[0] === "hr");
+  let lang = store.get("lang", croatian ? "hr" : "en") === "hr" ? "hr" : "en";
   let muted = store.get("muted", false) === true;
   let musicOn = store.get("music", true) === true;
   // Do 0.14.0 se pamtio samo najbolji broj bodova.
