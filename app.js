@@ -511,7 +511,7 @@
 
   // Platno je u celijama, a font ispod 1 px preglednici zaokruze, pa se tekst crta uvecan.
   function setFont(g, size) {
-    g.font = `600 ${size}px Bahnschrift, "DIN Alternate", Archivo, "Roboto Condensed", system-ui, sans-serif`;
+    g.font = `700 ${size}px Grandstander, system-ui, sans-serif`;
   }
 
   function inPixels(g, x, y, fn) {
@@ -1577,7 +1577,7 @@
     layout();
     if (!document.fullscreenElement) pause();
   });
-  // Font za mobitel stigne nakon prvog crtanja, a logo i ikona crtaju se samo jednom.
+  // Font stigne nakon prvog crtanja, a logo i ikona crtaju se samo jednom.
   document.fonts.addEventListener("loadingdone", () => {
     $("logo").style.width = "";
     $("icon").href = Art.icon(64);

@@ -1,14 +1,14 @@
-/* Bahnschrift postoji samo na Windowsima, a DIN Alternate na Appleu; ostali (Android) dobiju Archivo. */
+/* Tanji od 500 u fileu ne postoji, pa obican tekst (400) dobije 500. */
 @font-face {
-  font-family: Archivo;
-  src: url("fonts/archivo-latin.woff2") format("woff2");
-  font-weight: 400 700;
+  font-family: Grandstander;
+  src: url("fonts/grandstander-latin.woff2") format("woff2");
+  font-weight: 500 900;
 }
 
 @font-face {
-  font-family: Archivo;
-  src: url("fonts/archivo-latin-ext.woff2") format("woff2");
-  font-weight: 400 700;
+  font-family: Grandstander;
+  src: url("fonts/grandstander-latin-ext.woff2") format("woff2");
+  font-weight: 500 900;
   unicode-range: U+106-107, U+10C-10D, U+110-111, U+160-161, U+17D-17E;
 }
 
@@ -33,7 +33,7 @@ body {
   overflow: hidden;
   background: var(--bg);
   color: var(--ink);
-  font-family: Bahnschrift, "DIN Alternate", Archivo, "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  font-family: Grandstander, system-ui, sans-serif;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -130,11 +130,11 @@ button:focus-visible {
 #stats dd {
   margin: 0;
   font-size: 26px;
-  font-variant-numeric: tabular-nums;
 }
 
 #stats .big dd {
   font-size: 44px;
+  font-weight: 700;
   line-height: 1.05;
 }
 
@@ -172,6 +172,7 @@ button:focus-visible {
   right: calc(100vw - var(--bx) + var(--cell) * 1.1);
   bottom: calc(100dvh - var(--by) - var(--cell) * 20);
   font-size: 30px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -209,7 +210,7 @@ body.narrow #stats {
 
 body.narrow #stats .big dd {
   font-size: 34px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -309,7 +310,7 @@ body.narrow #count {
   align-self: end;
   line-height: 38px;
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -353,7 +354,7 @@ body.menu #count {
 h1 {
   margin: 0;
   font-size: clamp(34px, 7vw, 56px);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -445,9 +446,14 @@ h1 {
   font-size: 22px;
 }
 
+#scores td:last-child {
+  font-variant-numeric: normal;
+  white-space: nowrap;
+}
+
 #scores tr.now td {
   color: #fff;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 #scores p {
@@ -480,7 +486,7 @@ h1 {
 h2 {
   margin: 0;
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 #gifts {
@@ -620,7 +626,12 @@ h2[data-t="keysTitle"] {
 
   #scores th,
   #scores td {
-    padding-right: 20px;
+    padding-right: 14px;
+  }
+
+  #scores th:last-child,
+  #scores td:last-child {
+    padding-right: 0;
   }
 
   #scores th:nth-child(4),

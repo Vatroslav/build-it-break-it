@@ -2,6 +2,12 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.26.0, Grandstander
+- Vatra, nakon usporedbe pet fontova na tekstu iz igre: "Čini mi se da ovaj Grandstander najbolje odgovara." Predložio sam Rubik.
+- **Isti font je svugdje,** na mobitelu i računalu, u izborniku, na ploči, na logu i ikoni. Bahnschrift i Archivo više se ne koriste.
+- Font je u `fonts/` (OFL, 27 KB): osnovna latinica i hrvatska slova, debljine 500-900. Izvor je Google Fonts, smanjen `fontTools`-om.
+- Fredoka i Lilita One otpali su jer nemaju veliko Č.
+
 ## 2026-12-25 - 0.25.0, mobitel: cijeli ekran i tekst iznad ploče
 Vatra, uz sliku s mobitela: "Zašto nije full screen? I trebamo uljepšati tekst okolo.", pa "Treba bolji font."
 - **Igraj i Nastavi na Androidu otvore cijeli ekran.** Trake preglednika uzimale su visinu, pa je ploča bila uža od ekrana. Izlazak iz

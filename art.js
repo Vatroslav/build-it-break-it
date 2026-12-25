@@ -213,9 +213,11 @@
     g.rotate(angle || 0);
     g.drawImage(drawBrick(kind, 0, px, ch.charCodeAt(0) % 4), -px / 2, -px / 2);
     g.fillStyle = "#1a0e07";
-    g.font = `700 ${px * 0.84}px Bahnschrift, "DIN Alternate", Archivo, "Roboto Condensed", "Arial Narrow", system-ui, sans-serif`;
+    g.font = `800 ${px * 1.02}px Grandstander, system-ui, sans-serif`;
     g.textAlign = "center";
-    g.fillText(ch, 0, px * 0.27);
+    // po sredini plohe bloka, bez tamnog donjeg ruba
+    const m = g.measureText(ch);
+    g.fillText(ch, 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 - px * 0.05);
     g.restore();
   }
 

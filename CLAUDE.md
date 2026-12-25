@@ -24,7 +24,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 | `audio.js`, `music.js` | zvukovi igre; glazba (note, tempo po rundi, prijelazi) |
 | `scores.js` | popis rekorda |
 | `strings.js` | sav tekst, oba jezika |
-| `fonts/` | font za uređaje bez Bahnschrifta (Android); samo slova iz `strings.js`, pa novo slovo treba dodati i ovdje |
+| `fonts/` | font Grandstander: samo osnovna latinica i hrvatska slova, pa za drugi jezik ili znak treba novi izrez |
 | `dev.js` | dev konzola, prijava buga i slanje zapisa partija, samo na localhostu |
 | `stats.js` | što se o partiji zapisuje |
 | `bot.js`, `tools/measure.js` | bot za mjerenje (`makeBot`), bot u pozadini izbornika (`makeDemoBot`) i mjerenje tempa (`npm run measure`; proba drugih brojki: `node tools/measure.js 40 giftsPerBag=3`) |
@@ -72,8 +72,7 @@ vodi igru bez čekanja na ekran i stane na uvjetu, `TADev.go()` je opet pušta. 
 - Izmjena oblika stanja: povećati `v` i dopuniti `upgrade` u `game.js`, inače Vatri propadne započeta partija.
 - Usporedbu dviju inačica gledati na zbroju svih rundi. Po jednoj rundi, na 16 partija, razlike su šum.
 - Nakon izmjene `serve.py` treba ponovno pokrenuti server, osvježavanje stranice nije dovoljno.
-- Izgled mobitela na Windowsima: iz `font-family` maknuti Bahnschrift, inače se vidi font s računala. Cijeli ekran ne radi ni u
-  ugrađenom ni u skrivenom Chromeu, pa ga može potvrditi samo pravi mobitel.
+- Cijeli ekran ne radi ni u ugrađenom ni u skrivenom Chromeu, pa ga može potvrditi samo pravi mobitel.
 - Skriveni preglednik uspori ili zaustavi animaciju, pa čekanje na stanje igre visi. Za provjeru
   koristiti `TADev.run`, ne `setTimeout` ni `requestAnimationFrame`.
 - Ćelija mora biti cijeli broj piksela ekrana, inače se unutar bloka vide savovi.
