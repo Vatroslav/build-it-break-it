@@ -282,8 +282,10 @@
     serve(s);
   }
 
+  // Svako ispucavanje ima svoj smjer: lijevo ili desno, 9 do 43 stupnja od okomice. Vidi se prije ispucavanja.
   function serve(s) {
-    s.balls = [{ x: s.paddle.x, y: CFG.paddleY - CFG.ballBox, vx: 0, vy: -1, sp: 1, stuck: true, off: 0.35 }];
+    const off = (rand(s) < 0.5 ? -1 : 1) * (0.15 + 0.55 * rand(s));
+    s.balls = [{ x: s.paddle.x, y: CFG.paddleY - CFG.ballBox, vx: 0, vy: -1, sp: 1, stuck: true, off }];
   }
 
   const ballPace = (s) => Math.min(CFG.ballStart + CFG.ballPerRound * (s.round - 1), CFG.ballTop);

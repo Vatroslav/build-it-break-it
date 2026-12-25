@@ -2,6 +2,15 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.21.1, sporija glazba na početku i nasumičan smjer lopte
+Vatra: "Mjuza u početku treba biti sporija. Sad je prebrza - pogotovo na arkanoidu." i "neka arkanoid starta s random
+smjerom lopte - ne uvijek isti."
+- **Prva runda je 88 udaraca u slaganju i 78 u razbijanju** (oboje je bilo 104). Peta je 97 i 87 umjesto 123, deseta 119 i 112
+  umjesto 147. Raste sve jače i u 21. rundi je na 200, kao i dosad.
+- **Šejker u razbijanju do 10. runde svira upola rjeđe,** jer razbijanje zvuči brže i na istom tempu.
+- **Lopta kreće lijevo ili desno, 9 do 43 stupnja od okomice.** Vrijedi za svako ispucavanje, i nakon izgubljene lopte. Dotad je
+  uvijek išla desno pod 22. Točkice i mjesto na reketu pokazuju smjer prije ispucavanja. Trajanje partije isto (`tools/vatra.js`).
+
 ## 2026-12-25 - 0.21.0, partija završi kad više ne stigneš
 Vatra: "Treba još malo tweakati jer sam sad umro kad mi je dopizdilo, a ne kad nisam više uspio."
 - **Zapis te partije:** 71 runda, 76 minuta, 120.760 bodova. Od 63. do 71. runde na punoj brzini ostajalo je 1-35 polja, a nakon

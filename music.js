@@ -10,8 +10,15 @@
   const BARS = 32;
   const SWING = 0.08;
 
-  // Runda 1 je mirnija od izbornika. Zadnje ubrzanje je u 21. rundi, kad i lopta dode do najvece brzine.
-  const tempo = (part, round) => (part === "menu" ? 112 : Math.min(104 + 4.8 * (round - 1), 200));
+  // Prve runde su spore, razbijanje jos sporije jer u njemu svira vise toga. Ubrzava sve jace, a zadnji put u
+  // 21. rundi, kad i lopta dode do najvece brzine.
+  const START = { build: 88, break: 78 };
+  const TOP = 200;
+  function tempo(part, round) {
+    if (part === "menu") return 112;
+    const far = Math.min((round - 1) / 20, 1);
+    return Math.round(START[part] + (TOP - START[part]) * Math.pow(far, 1.6));
+  }
   // Uz tempo se u rundi 10 i 20 pridruzi jos instrumenata.
   const layer = (part, round) => (part === "menu" ? 0 : round >= 20 ? 2 : round >= 10 ? 1 : 0);
 
@@ -105,7 +112,7 @@
         [0, 4, 8, 12].forEach((s) => k.kick(at(bar, s), 0.42));
         if (hot > 0) [7, 15].forEach((s) => k.kick(at(bar, s), 0.22));
         [4, 12].forEach((s) => k.clap(at(bar, s), 0.1));
-        for (let s = 0; s < 16; s++) k.shaker(at(bar, s), s % 4 === 2 ? 0.075 : 0.03);
+        for (let s = 0; s < 16; s += hot > 0 ? 1 : 2) k.shaker(at(bar, s), s % 4 === 2 ? 0.075 : 0.03);
         [[2, 220], [3, 220], [6, 147], [7, 175], [10, 220], [11, 220], [14, 147], [15, 147]].forEach(([s, f]) =>
           k.conga(at(bar, s), f, f > 200 ? 0.1 : 0.17, f > 200 ? 0.3 : -0.3));
         if (last)

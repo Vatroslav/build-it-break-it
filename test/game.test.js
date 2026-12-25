@@ -648,3 +648,42 @@ test("kraj duge partije stigne u zapis i kad preglednik odbije keepalive", async
   assert.equal(got[2].end, "kraj");
   assert.deepEqual(JSON.parse(store["ta:unsent"]), []);
 });
+
+test("glazba krene sporo, razbijanje sporije od slaganja, i ubrzava do 21. runde", () => {
+  const window = { TASynth: {} };
+  new Function("window", fs.readFileSync(path.join(__dirname, "../music.js"), "utf8"))(window);
+  const { tempo } = window.TAMusic;
+  assert.ok(tempo("build", 1) < 95 && tempo("break", 1) < 85);
+  for (const part of ["build", "break"]) {
+    assert.ok(tempo(part, 5) < 100, `${part} u 5. rundi: ${tempo(part, 5)}`);
+    for (let n = 2; n <= 21; n++) assert.ok(tempo(part, n) > tempo(part, n - 1), `${part} ${n}`);
+    assert.equal(tempo(part, 40), 200);
+  }
+  for (let n = 1; n < 21; n++) assert.ok(tempo("break", n) < tempo("build", n));
+});
+
+test("lopta svaki put krece u drugom smjeru, lijevo ili desno", () => {
+  // kut od okomice u stupnjevima, na pocetku razbijanja i nakon izgubljene lopte
+  const launch = (s) => {
+    G.step(s, { px: 5, launch: true });
+    const { vx, vy } = s.balls[0];
+    assert.ok(vy < 0);
+    return (Math.atan2(vx, -vy) * 180) / Math.PI;
+  };
+  const angles = [];
+  for (let seed = 1; seed <= 100; seed++) {
+    const s = G.newGame(seed);
+    s.grid[0][0] = { k: "O", id: 1, gift: null };
+    s.piece = null;
+    G.startBreak(s);
+    angles.push(launch(s));
+    Object.assign(s.balls[0], { x: 1, y: 19.9, vx: 0, vy: 1 });
+    for (let i = 0; i < 600 && !s.balls[0].stuck; i++) G.step(s, { px: 8 });
+    assert.ok(s.balls[0].stuck, "nova lopta ceka na reketu");
+    angles.push(launch(s));
+  }
+  const left = angles.filter((a) => a < 0).length;
+  assert.ok(left > 70 && left < 130, `lijevo ${left} od ${angles.length}`);
+  assert.ok(angles.every((a) => Math.abs(a) > 9 && Math.abs(a) < 44), "ni ravno gore ni polozeno");
+  assert.ok(new Set(angles.map((a) => Math.round(a))).size > 40);
+});
