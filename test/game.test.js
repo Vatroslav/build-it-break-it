@@ -779,32 +779,37 @@ test("Tri lopte dok lopta stoji na reketu: dvije nove krenu prema gore u nasumic
   assert.ok(left > 60 && left < 140, `lijevo ${left} od 200`);
 });
 
-test("nakon ociscene ploce sva pojacanja dolete na reket, a nakon isteka padaju ravno", () => {
-  const far = () => [{ k: "O", from: "O", x: 0.5, y: 2 }, { k: "S", from: "O", x: 9.5, y: 9 }, { k: "I", from: "O", x: 0.5, y: G.CFG.paddleY + 1 }];
-  for (const early of [true, false]) {
-    // zid padne prije isteka ili tek u zadnjem letu
-    const s = lastShot(early ? [] : ["A........."], { stuck: true });
+const far = () => [{ k: "O", from: "O", x: 0.5, y: 2 }, { k: "S", from: "O", x: 9.5, y: 9 }, { k: "I", from: "O", x: 0.5, y: G.CFG.paddleY + 1 }];
+
+test("kad je runda gotova i nijedna lopta ne leti, sva pojacanja dolete na reket", () => {
+  const cases = {
+    "ociscena ploca": () => lastShot([], {}),
+    "istek, lopta na reketu": () => lastShot(["AAAA......"], { stuck: true }),
+    "istek, lopta upravo pala": () => lastShot(["AAAA......"], { x: 1, y: G.H + 0.55, vy: 1 }),
+  };
+  for (const [name, make] of Object.entries(cases)) {
+    const s = make();
     s.gifts = far();
     run(s, 1, { px: 8 });
-    if (!early) G.destroy(s, [[0, 0]], "ball");
+    assert.equal(s.phase, "break", name);
     let ticks = 0;
     for (; ticks < 600 && s.phase === "break"; ticks++) G.step(s, { px: 8 });
-    assert.deepEqual([s.fx.bomb, s.fx.sticky, s.fx.pierce], [1, G.CFG.stickyCatches, G.CFG.pierceRows]);
-    assert.ok(ticks * G.TICK < 1, "stignu za manje od sekunde");
+    assert.deepEqual([s.fx.bomb, s.fx.sticky, s.fx.pierce], [1, G.CFG.stickyCatches, G.CFG.pierceRows], name);
+    assert.ok(ticks * G.TICK < 1, `${name}: stignu za manje od sekunde`);
   }
-  const s = lastShot(["AAAA......"], { stuck: true });
-  s.gifts = far();
-  run(s, 60, { px: 8 });
-  assert.equal(s.gifts[0].x, 0.5);
-  untilBreak(s);
-  assert.equal(s.fx.bomb, 0);
 });
 
-test("propusteno pojacanje nakon isteka ne vrijedi i ne zadrzi rundu", () => {
-  const s = lastShot(["AAAA......"], { stuck: true });
-  s.gifts = [{ k: "O", from: "O", x: 0.5, y: 8 }];
-  untilBreak(s);
-  assert.equal(s.fx.bomb, 0);
+test("dok lopta u zadnjem letu jos leti, pojacanja padaju ravno i mogu se propustiti", () => {
+  const s = lastShot(["AAAA......"], { x: 8, y: 16, vy: -1 });
+  s.gifts = [{ k: "O", from: "O", x: 0.5, y: G.CFG.paddleY - 1 }, { k: "I", from: "O", x: 0.5, y: 0.5 }];
+  let ticks = 0;
+  for (; ticks < 600 && s.balls.some((b) => !b.stuck); ticks++) {
+    for (const g of s.gifts) assert.equal(g.x, 0.5);
+    G.step(s, { px: 8 });
+  }
+  assert.ok(ticks > 60);
+  while (s.phase === "break") G.step(s, { px: 8 });
+  assert.deepEqual([s.fx.bomb, s.fx.pierce], [0, G.CFG.pierceRows], "prvo je palo pokraj reketa, drugo je doletjelo");
 });
 
 test("nepotroseno se prenosi: ucinci, lopte i jos vremena", () => {

@@ -624,7 +624,10 @@
     destroy(s, picked, "zap");
   }
 
-  // Ploca je ociscena: pojacanje leti ravno na reket, sve brze, gdje god reket bio.
+  // Runda je gotova i nijedna lopta vise ne leti: ceka se samo ono sto pada, pa to pozuri na reket.
+  const homing = (s) => !!s.last && s.balls.every((b) => b.stuck);
+
+  // Pojacanje leti ravno na reket, sve brze, gdje god reket bio.
   function pull(g, x, y) {
     g.v = (g.v || CFG.giftSpeed) + CFG.giftPull * TICK;
     const dist = Math.hypot(x - g.x, y - g.y);
@@ -657,8 +660,9 @@
         b.y = CFG.paddleY - CFG.ballBox;
       } else moveBall(s, b);
     }
+    const magnet = homing(s);
     for (const g of s.gifts) {
-      if (s.last === "clean") pull(g, p.x, CFG.paddleY + 0.2);
+      if (magnet) pull(g, p.x, CFG.paddleY + 0.2);
       else g.y += CFG.giftSpeed * TICK;
     }
     const caught = s.gifts.filter(
@@ -837,7 +841,7 @@
 
   const api = {
     W, H, LIMIT, TICK, KINDS, CFG,
-    newGame, step, shapeCells, pieceCells, ghostY, fits, countBricks, room, loose, destroy, multiplier, gravity, ballPace, startBreak, upgrade,
+    newGame, step, shapeCells, pieceCells, ghostY, fits, countBricks, room, loose, destroy, multiplier, gravity, ballPace, homing, startBreak, upgrade,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.TAGame = api;

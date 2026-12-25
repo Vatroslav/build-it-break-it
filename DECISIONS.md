@@ -2,6 +2,12 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.23.4, magnet i nakon isteka vremena
+- Vatra: "Kad je Last shot, a ja umro i pada samo power up, taj power up ne poleti na mene." **Pojačanja u zadnjem letu polete na
+  reket čim nijedna lopta više nije u zraku,** svejedno je li pala, pogodila blok ili stoji na reketu. Dok koja lopta još leti,
+  padaju ravno i mogu se propustiti. Time ne vrijedi pravilo iz 0.23.0 da nakon isteka uvijek padaju ravno.
+- Trajanje partije se nije promijenilo: polovica do 39. runde, prije 40. (`tools/vatra.js`, 50 partija).
+
 ## 2026-12-25 - 0.23.3, ritam slaganja i osvježavanje stranice
 - Vatra: "Nije usklađeno. Sad je tetris prespor." Slušao je 0.23.1 (slaganje 150, razbijanje 200), jer mu se 0.23.2 nije učitala.
 - **Zajednički tempo u 21. rundi je 175:** 200 mu je bilo prebrzo, 150 presporo. Dalje raste po jedan po rundi do 200 u 46. rundi.
