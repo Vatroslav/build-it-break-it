@@ -2,6 +2,16 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - zapis partije do 38. runde
+Partija 712202647, počela na 0.21.0, završila na 0.24.0: 37,8 min, 59.780 bodova, kraj u slaganju 38. runde. Pravila 0.24.0 vrijede
+od 33. runde, pa nova partija od početka po njima još nije odigrana.
+- **Isti ostatak, drukčiji ishod:** iz 30. runde ostalo je 51 polje, dobio je 18 blokova i preživio. Iz 37. opet 51, po novom je
+  dobio 22 i izgubio. Blokovi su tada i padali brže (30,7 prema 25,1 polja u sekundi), pa nije sve do broja blokova.
+- **Do 22. runde nije bilo opasnosti:** ostatak u prosjeku 2,1 polje do 11. runde i 0,9 od 12. do 22. To je prvih dvadesetak minuta.
+  0.24.0 mijenja tek runde nakon 12., pa prvih desetak minuta ostaje isto.
+- Dvaput stranica nije doznala verziju (21.-22. i 28.-29. runda), pa pojačanja u tim rundama u zapisu nemaju verziju. Drugi put se
+  već sama osvježila, popravkom iz 0.23.3.
+
 ## 2026-12-25 - 0.24.0, broj blokova raste i nakon 12. runde
 - Vatra: "I opet ne umirem jer igra previše oprašta u Tetris dijelu - premalo blokova padne." Zapis (30 rundi, 0.21.0-0.23.5): od 12.
   runde svaki put točno 22 bloka, a ostatak zida od 20. do 29. runde 0-9 polja, jednom 30. Smanjenje nakon loše runde se od 12.
