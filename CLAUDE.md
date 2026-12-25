@@ -36,7 +36,8 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 - `python serve.py 8811` pa http://localhost:8811. Testovi: `npm test`.
 - Za Vatru server pokrenuti u Terminal panelu (`run_in_terminal`): onaj iz `preview_start` app sam ugasi.
 - Verzija je u `package.json`.
-- Mobitel: Vatra ga isprobava preko javnog linka, na Androidu. Cijeli ekran radi (potvrdio 25.12.2026., 0.26.0).
+- **Igra se na računalu.** Mobitel je Vatra isprobao 25.12.2026. (0.26.0, Android): cijeli ekran radi, ali "tetris komande su pipljave" i
+  "bolje je na kompu". Kontrole prstom ne dirati dok sam ne zatraži.
 - Nakon izmjene: testovi, partija u pregledniku na širini desktopa i mobitela, konzola bez grešaka.
 
 ## Prijava buga

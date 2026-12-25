@@ -2,6 +2,12 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - računalo je glavno, mobitel je sporedan
+- Vatra: "Ma nije dobro na mobitelu. Na dnu iskoči Chrome upozorenje kako izaći iz full screen, tetris komande su pipljave... Bolje je
+  na kompu."
+- **Upozorenje je Chromeovo, ne igrino:** pokaže ga svaki put kad stranica prijeđe u cijeli ekran, radi sigurnosti korisnika.
+- Što je točno pipljavo u kontrolama nije rekao, pa uzrok nije tražen. Mobitel ostaje kakav jest.
+
 ## 2026-12-25 - 0.26.0, Grandstander
 - Vatra, nakon usporedbe pet fontova na tekstu iz igre: "Čini mi se da ovaj Grandstander najbolje odgovara." Predložio sam Rubik.
 - **Isti font je svugdje,** na mobitelu i računalu, u izborniku, na ploči, na logu i ikoni. Bahnschrift i Archivo više se ne koriste.
