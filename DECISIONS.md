@@ -2,6 +2,16 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.24.1, za sve blokove uvijek ima mjesta
+- Vatra o kraju u 38. rundi: "Stvar je u tome da sam napravio nekoliko grešaka i više se nisam uspio snaći." Na njegovoj slici je 11
+  zatvorenih rupa, od toga oko 9 nastalih u toj rundi; izgubio je s 19. blokom od 22. Izgubio je dakle zbog grešaka, a ne samo zbog
+  broja blokova.
+- **Ta se runda ipak nije mogla složiti ni bez greške.** Ostalo je 51 polje i dvije rupe zatvorene od prije, dakle 87 slobodnih
+  polja, a 22 bloka traže 88. To je greška iz 0.24.0, koja je granicu podigla na svih 140 polja.
+- **Igra sad od mjesta ispod crte oduzme zatvorene rupe i još 8 polja** (`sealed`, `CFG.spare`). Za njegovu 38. rundu to je 19 blokova.
+- Rupa koja je otvorena sa strane ne broji se kao zatvorena.
+- Mijenja samo kasne runde: u simulaciji nijednu do 30., a poslije 4 od 165. Trajanje partije je isto, polovica do 23. runde.
+
 ## 2026-12-25 - zapis partije do 38. runde
 Partija 712202647, počela na 0.21.0, završila na 0.24.0: 37,8 min, 59.780 bodova, kraj u slaganju 38. runde. Pravila 0.24.0 vrijede
 od 33. runde, pa nova partija od početka po njima još nije odigrana.

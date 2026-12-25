@@ -500,9 +500,28 @@ test("nakon lose runde dobijes manje blokova, a kvota raste dalje", () => {
   assert.deepEqual(next(25, 21), [21, 22]);
   assert.deepEqual(next(108, 21), [4, 22]);
   // Kasnije isti ostatak donosi sve vise blokova, pa losa runda moze biti i zadnja.
-  assert.deepEqual([10, 14, 18, 24, 60].map((round) => next(51, 22, round)[0]), [15, 16, 17, 18, 22]);
+  assert.deepEqual([10, 14, 18, 24, 60].map((round) => next(51, 22, round)[0]), [15, 16, 17, 18, 20]);
   assert.equal(next(38, 40, 24)[0], 22);
   assert.deepEqual(next(0, 22, 31), [24, 24], "partija zapoceta sa starom granicom raste postupno");
+});
+
+test("svaka se runda moze sloziti: zatvorene rupe i dva bloka viska ne ulaze u racun", () => {
+  const next = (rows, quota, round) => {
+    const s = breaking(rows);
+    Object.assign(s, { quota, round: round - 1, time: 0 });
+    run(s, G.CFG.flipTicks + 2);
+    assert.equal(s.phase, "build");
+    return s.left;
+  };
+  // Vatrina 38. runda (0.24.0): ostalo je 51 polje i dvije zatvorene rupe, a dobio je 22 bloka za 87 polja
+  const his = ["AAAAAAAAA.", "AAAAAAAAAA", "AAAAAAAAAA", "AAAAAAAAAA", ".AAAAAAAA.", ".....A..AA", ".........A"];
+  assert.equal(his.join("").replace(/[.]/g, "").length, 51);
+  assert.equal(next(his, 27, 38), 19);
+  // rupa otvorena sa strane nije zatvorena
+  assert.equal(next(["AAAAAAAA..", "AAAAAAAAA."], 40, 60), Math.floor((140 - 17 - 8) / 4));
+  // gotovo nista nije razbijeno: i cetiri bloka bi bila previse
+  const full = Array(12).fill("AAAAAAAAAA").concat("AAAA......");
+  assert.equal(next(full, 30, 38), 2);
 });
 
 test("lopta svaku rundu krece brze, do gornje granice, i ne preskoci reket", () => {

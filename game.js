@@ -24,7 +24,8 @@
     maxWall: 112,
     wallFrom: 10,
     maxWallLate: 140,
-    minBlocks: 4, // toliko ih dobijes i kad nisi razbio gotovo nista
+    minBlocks: 4, // toliko ih dobijes i kad nisi razbio gotovo nista, ako imaju kamo stati
+    spare: 8, // toliko polja ispod crte ostane i kad se sve slozi bez greske
     breakTime: 25,
     flipTicks: 150,
     lockDelay: 0.5,
@@ -728,11 +729,34 @@
   const topQuota = (s) => CFG.maxQuota + Math.floor(Math.max(0, s.round - CFG.quotaFrom) * CFG.quotaPerRound);
   const wallLimit = (s) => Math.min(CFG.maxWall + Math.max(0, s.round - CFG.wallFrom), CFG.maxWallLate);
 
+  // Prazna polja do kojih se odozgo ne moze doci: zatvorio ih je zid koji je ostao.
+  function sealed(s) {
+    const open = new Set();
+    const queue = [];
+    const visit = (r, c) => {
+      const key = r * W + c;
+      if (r < 0 || r >= H || c < 0 || c >= W || s.grid[r][c] || open.has(key)) return;
+      open.add(key);
+      queue.push([r, c]);
+    };
+    for (let c = 0; c < W; c++) visit(H - 1, c); // pri slaganju je red 0 na dnu
+    for (let i = 0; i < queue.length; i++) {
+      const [r, c] = queue[i];
+      visit(r - 1, c);
+      visit(r + 1, c);
+      visit(r, c - 1);
+      visit(r, c + 1);
+    }
+    return W * H - countBricks(s) - open.size;
+  }
+
   function startBuild(s) {
     s.round++;
     s.quota = Math.min(s.quota + (s.clean ? 2 : 1), topQuota(s));
     // Kvota raste dalje, ali poslije lose runde dobijes samo onoliko blokova koliko ih ima gdje stati.
-    s.left = Math.min(s.quota, Math.max(CFG.minBlocks, Math.floor((wallLimit(s) - countBricks(s)) / 4)));
+    const wall = countBricks(s);
+    const room = Math.floor((LIMIT * W - wall - sealed(s) - CFG.spare) / 4);
+    s.left = Math.min(s.quota, Math.max(CFG.minBlocks, Math.floor((wallLimit(s) - wall) / 4)), Math.max(1, room));
     s.phase = "build";
     spawn(s);
   }
