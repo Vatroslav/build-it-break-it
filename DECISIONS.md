@@ -10,7 +10,7 @@ Najnovije na vrhu. Odluka, pa razlog.
 
 ## 2026-12-25 - 0.25.0, mobitel: cijeli ekran i tekst iznad ploče
 Vatra, uz sliku s mobitela: "Zašto nije full screen? I trebamo uljepšati tekst okolo.", pa "Treba bolji font."
-- **Igraj i Nastavi na Androidu otvore cijeli ekran.** Trake preglednika uzimale su visinu, pa je ploča bila uža od ekrana. Izlazak iz
+- **Igraj i Nastavi na Androidu otvore cijeli ekran** (Vatra potvrdio na svom mobitelu). Trake preglednika uzimale su visinu, pa je ploča bila uža od ekrana. Izlazak iz
   cijelog ekrana pauzira igru. iPhone to stranici ne dopušta, a na iPadu ga gasi povlačenje prema dolje, dakle svako ispuštanje bloka.
 - **Mobitel dosad nije imao font igre:** Bahnschrift postoji samo na Windowsima, pa je Android uzeo svoj. Sad dobije Archivo (OFL,
   19 KB, samo slova koja igra koristi). Na računalu je sve isto. Font još nije konačan, Vatra traži bolji.
