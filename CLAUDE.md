@@ -1,4 +1,4 @@
-# Build It - Break It (radno: Tetris + Arkanoid)
+# Build It - Break It (lokalni folder: `tetris-arkanoid`)
 
 Web igra: složiš zid blokovima, ploča se okrene i taj isti zid razbijaš loptom. Test mogu li
 Claudeove igre biti igre koje Vatra želi igrati (21.12.2026.). Čisti JavaScript, bez builda i bez
@@ -10,6 +10,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 - Je li igra zabavna, odlučuje samo Vatra. Dok ne odigra zadnju verziju, ništa se ne dodaje;
   popravljaju se bugovi i ono što je sam prijavio.
 - Bez oglasa, računa i mreže. Zapis partija ostaje na Vatrinom PC-u i radi samo na localhostu. Tekst na hrvatskom i engleskom (`strings.js`).
+- Repo je javan (`Vatroslav/build-it-break-it`): sve što se commita vide svi.
 - Bez slika i zvukova iz AI generatora: sve se crta i svira u kodu.
 
 ## Gdje je što

@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "tetris-arkanoid",
+      "name": "build-it-break-it",
       "runtimeExecutable": "python",
       "runtimeArgs": ["serve.py", "8811"],
       "port": 8811

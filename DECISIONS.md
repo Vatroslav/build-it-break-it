@@ -2,6 +2,15 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - javni repo
+- Vatra: "Nema razloga zašto bi itko moju igru htio platiti. Tako da idemo napraviti public repo i gurnuti sve tamo." Sažeta
+  verzija bez izvornog koda, koju sam predložio, time otpada.
+- **Repo se zove `build-it-break-it`,** po igri. Tetris i Arkanoid su tuđi nazivi, a vlasnik Tetrisa na GitHubu i itchu prijavljuje
+  igre poput Apotrisa. Lokalni folder ostaje `tetris-arkanoid`.
+- **Provjereno prije objave:** u svih 48 commita nema tajni (gitleaks), poslovnih podataka ni tuđih slika i zvukova. Zapisi partija i
+  prijave bugova nikad nisu bili u gitu.
+- Licence nema, kao ni u većini Vatrinih javnih repoa: kod se smije gledati, a za ponovnu upotrebu treba pitati.
+
 ## 2026-12-25 - 0.24.1, za sve blokove uvijek ima mjesta
 - Vatra o kraju u 38. rundi: "Stvar je u tome da sam napravio nekoliko grešaka i više se nisam uspio snaći." Na njegovoj slici je 11
   zatvorenih rupa, od toga oko 9 nastalih u toj rundi; izgubio je s 19. blokom od 22. Izgubio je dakle zbog grešaka, a ne samo zbog
@@ -395,4 +404,4 @@ Vatra: "Igra je fun! Ali Munja i Proboj su prejaki."
 - **Tempo nije ugađan na Vatri.** Bot je mjerio 10-12 minuta po partiji i 18-36 s po razbijanju;
   to je polazište, ne dokaz da je dobro.
 - **Radni naslov.** Tetris je tuđi zaštićeni naziv, pa prije bilo kakve objave treba vlastito ime.
-- **Nije objavljeno**, nema GitHub repoa ni rada bez mreže na mobitelu. O tome odlučuje Vatra.
+- **Nije objavljeno** (repo je javan od 25.12.2026.), nema GitHub repoa ni rada bez mreže na mobitelu. O tome odlučuje Vatra.
