@@ -270,22 +270,28 @@
 
   // ---------- razbijanje ----------
 
+  const noFx = () => ({ long: 0, pierce: 0, sticky: 0, bomb: 0, zap: 0 });
+
+  // Nepotroseno iz prosle runde vrijedi i dalje: s.fx, lopte (s.kept) i dodatne sekunde (s.extra).
   function startBreak(s) {
     s.phase = "break";
-    s.time = CFG.breakTime;
+    s.last = null;
+    s.time = CFG.breakTime + s.extra;
     s.started = false; // sat krece tek s prvim ispucavanjem
-    s.paddle = { x: W / 2, w: CFG.paddleW };
-    s.fx = { long: 0, pierce: 0, sticky: 0, bomb: 0 };
+    s.paddle = { x: W / 2, w: s.fx.long > 0 ? CFG.paddleLong : CFG.paddleW };
     s.gifts = [];
-    s.balls = [];
     s.chain = 0;
-    serve(s);
+    serve(s, Math.max(1, Math.min(s.kept, CFG.maxBalls)));
+    s.kept = 0;
   }
 
-  // Svako ispucavanje ima svoj smjer: lijevo ili desno, 9 do 43 stupnja od okomice. Vidi se prije ispucavanja.
-  function serve(s) {
-    const off = (rand(s) < 0.5 ? -1 : 1) * (0.15 + 0.55 * rand(s));
-    s.balls = [{ x: s.paddle.x, y: CFG.paddleY - CFG.ballBox, vx: 0, vy: -1, sp: 1, stuck: true, off }];
+  // Svaka lopta ima svoj smjer: lijevo ili desno, 9 do 43 stupnja od okomice. Vidi se prije ispucavanja.
+  function serve(s, n) {
+    s.balls = [];
+    for (let i = 0; i < n; i++) {
+      const off = (rand(s) < 0.5 ? -1 : 1) * (0.15 + 0.55 * rand(s));
+      s.balls.push({ x: s.paddle.x, y: CFG.paddleY - CFG.ballBox, vx: 0, vy: -1, sp: 1, stuck: true, off });
+    }
   }
 
   const ballPace = (s) => Math.min(CFG.ballStart + CFG.ballPerRound * (s.round - 1), CFG.ballTop);
@@ -516,6 +522,14 @@
     if (axis === "x") b.vx = -b.vx;
     else turn(b, -b.vy);
     hit(s, r, c, "ball");
+    if (s.last) land(s, b);
+  }
+
+  // Zadnji let lopte je gotov, a lopta ostaje za iducu rundu.
+  function land(s, b) {
+    b.done = true;
+    s.kept++;
+    emit(s, "landed", { x: b.x, y: b.y });
   }
 
   function moveBall(s, b) {
@@ -523,12 +537,14 @@
     const step = ballPace(s) * b.sp * TICK;
     const prevY = b.y;
     moveAxis(s, b, "x", b.vx * step);
+    if (b.done) return;
     if (b.x < Q || b.x > W - Q) {
       b.x = Math.max(Q, Math.min(W - Q, b.x));
       b.vx = b.x < W / 2 ? Math.abs(b.vx) : -Math.abs(b.vx);
       emit(s, "wall", { x: b.x, y: b.y });
     }
     moveAxis(s, b, "y", b.vy * step);
+    if (b.done) return;
     if (b.y < Q) {
       b.y = Q;
       turn(b, Math.abs(b.vy));
@@ -543,8 +559,8 @@
       b.rows = [];
       b.sp = Math.min(b.sp * CFG.ballPerHit, CFG.ballHitTop);
       s.chain = 0;
-      if (s.fx.sticky > 0) {
-        s.fx.sticky--;
+      if (s.last || s.fx.sticky > 0) {
+        if (!s.last) s.fx.sticky--;
         b.stuck = true;
         b.off = Math.max(-1, Math.min(1, off));
       }
@@ -561,8 +577,12 @@
     if (g.k === "O") s.fx.bomb++;
     if (g.k === "L") s.fx.long = CFG.longTime;
     if (g.k === "S") s.fx.sticky += CFG.stickyCatches;
-    if (g.k === "J") s.time += CFG.extraTime;
-    if (g.k === "T") {
+    if (g.k === "J") {
+      s.extra += CFG.extraTime;
+      if (!s.last) s.time += CFG.extraTime;
+    }
+    if (g.k === "T" && s.last) s.kept += 2;
+    else if (g.k === "T") {
       const src = s.balls[0];
       for (const da of [-0.4, 0.4]) {
         if (!src || s.balls.length >= CFG.maxBalls) break;
@@ -575,22 +595,26 @@
       }
     }
     if (g.k === "Z") {
-      // Munja dolazi odozdo: u svakom stupcu moze pogoditi samo zadnje polje. Dok je birala bilo koje,
-      // cesto bi pogodila red uz strop i srusila vecinu zida odjednom.
-      const cells = [];
-      for (let c = 0; c < W; c++) {
-        let r = H - 1;
-        while (r >= 0 && !s.grid[r][c]) r--;
-        if (r >= 0) cells.push([r, c]);
-      }
-      const picked = [];
-      while (picked.length < CFG.zapCount && cells.length)
-        picked.push(cells.splice(Math.floor(rand(s) * cells.length), 1)[0]);
-      if (picked.length) {
-        emit(s, "zap", { x: g.x, cells: picked });
-        destroy(s, picked, "zap");
-      }
+      if (countBricks(s)) zap(s, g.x);
+      else s.fx.zap++; // zida vise nema: ceka prvo ispucavanje u iducoj rundi
     }
+  }
+
+  // Munja dolazi odozdo: u svakom stupcu moze pogoditi samo zadnje polje. Dok je birala bilo koje,
+  // cesto bi pogodila red uz strop i srusila vecinu zida odjednom.
+  function zap(s, x) {
+    const cells = [];
+    for (let c = 0; c < W; c++) {
+      let r = H - 1;
+      while (r >= 0 && !s.grid[r][c]) r--;
+      if (r >= 0) cells.push([r, c]);
+    }
+    const picked = [];
+    while (picked.length < CFG.zapCount && cells.length)
+      picked.push(cells.splice(Math.floor(rand(s) * cells.length), 1)[0]);
+    if (!picked.length) return;
+    emit(s, "zap", { x, cells: picked });
+    destroy(s, picked, "zap");
   }
 
   function breakStep(s, inp) {
@@ -600,7 +624,7 @@
     if (inp.px !== null && inp.px !== undefined) p.x = inp.px;
     p.x = Math.max(p.w / 2, Math.min(W - p.w / 2, p.x));
 
-    if (inp.launch) {
+    if (inp.launch && !s.last) {
       for (const b of s.balls) {
         if (b.stuck) {
           b.stuck = false;
@@ -609,6 +633,7 @@
           emit(s, "launch", { x: b.x });
         }
       }
+      for (; s.started && s.fx.zap > 0; s.fx.zap--) zap(s, p.x);
     }
     for (const b of s.balls.slice()) {
       if (b.stuck) {
@@ -623,26 +648,38 @@
     s.gifts = s.gifts.filter((g) => !caught.includes(g) && g.y < H + 1);
     for (const g of caught) takeGift(s, g);
 
-    if (s.started) {
+    if (s.started && !s.last) {
       s.fx.long = Math.max(0, s.fx.long - TICK);
       s.time = Math.max(0, s.time - TICK);
     }
 
-    s.balls = s.balls.filter((b) => b.y < H + 0.6);
+    s.balls = s.balls.filter((b) => !b.done && b.y < H + 0.6);
     const clean = countBricks(s) === 0;
-    if (clean || s.time <= 0) return endBreak(s, clean);
+    if (!s.last && (clean || s.time <= 0)) {
+      // Runda je gotova, ali ono sto je u zraku jos vrijedi. Sat stoji, a izgubljena lopta se ne kaznjava.
+      s.last = clean ? "clean" : "time";
+      s.extra = Math.min(s.extra, s.time);
+      emit(s, "last", { clean });
+    }
+    if (s.last) {
+      // bez zida lopte nemaju sto pogoditi, pa se ceka samo pojacanje koje pada
+      if (clean) for (const b of s.balls.splice(0)) land(s, b);
+      if (!s.gifts.length && s.balls.every((b) => b.stuck)) endBreak(s, clean);
+      return;
+    }
     if (!s.balls.length) {
       s.score += CFG.pts.lost;
       s.chain = 0;
-      s.fx = { long: 0, pierce: 0, sticky: 0, bomb: 0 };
+      s.fx = noFx();
       s.stats.lost++;
       emit(s, "lost", { pts: CFG.pts.lost });
-      serve(s);
+      serve(s, 1);
     }
   }
 
   function endBreak(s, clean) {
     s.clean = clean;
+    s.kept += s.balls.length;
     let bonus = 0;
     if (clean) {
       bonus = CFG.pts.clean + Math.floor(s.time) * CFG.pts.second;
@@ -651,6 +688,7 @@
     }
     s.balls = [];
     s.gifts = [];
+    s.last = null;
     s.phase = "toBuild";
     s.wait = CFG.flipTicks;
     emit(s, "roundEnd", { clean, bonus, rest: countBricks(s) });
@@ -672,7 +710,7 @@
 
   function newGame(seed) {
     const s = {
-      v: 5,
+      v: 6,
       seed: seed >>> 0,
       rng: seed >>> 0,
       tick: 0,
@@ -698,7 +736,10 @@
       time: 0,
       started: false,
       paddle: { x: W / 2, w: CFG.paddleW },
-      fx: { long: 0, pierce: 0, sticky: 0, bomb: 0 },
+      fx: noFx(),
+      last: null, // "time" ili "clean" dok traje zadnji let
+      kept: 0,
+      extra: 0,
       balls: [],
       gifts: [],
       chain: 0,
@@ -741,7 +782,14 @@
       for (const g of s.gifts) g.from = g.k;
       s.v = 5;
     }
-    if (s.v !== 5) return null;
+    // Prije 0.22.0 se nista nije prenosilo u iducu rundu.
+    if (s.v === 5) {
+      s.fx = Object.assign(noFx(), s.phase === "break" ? s.fx : {});
+      s.last = null;
+      s.kept = s.extra = 0;
+      s.v = 6;
+    }
+    if (s.v !== 6) return null;
     // Runda zapoceta dok je blokova smjelo biti vise: visak se ne slaze.
     const extra = s.quota - CFG.maxQuota;
     if (extra > 0 && s.phase === "build") {

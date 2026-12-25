@@ -401,6 +401,7 @@ test("sat ne tece prije prvog ispucavanja", () => {
 
 test("ociscena ploca prekida rundu i sljedeca trazi dva bloka vise", () => {
   const s = breaking(["A........."]);
+  s.grid[0][0].gift = null;
   G.destroy(s, [[0, 0]], "ball");
   const ev = run(s, 1);
   assert.ok(ev.some((e) => e.type === "roundEnd" && e.clean));
@@ -686,4 +687,116 @@ test("lopta svaki put krece u drugom smjeru, lijevo ili desno", () => {
   assert.ok(left > 70 && left < 130, `lijevo ${left} od ${angles.length}`);
   assert.ok(angles.every((a) => Math.abs(a) > 9 && Math.abs(a) < 44), "ni ravno gore ni polozeno");
   assert.ok(new Set(angles.map((a) => Math.round(a))).size > 40);
+});
+
+// Razbijanje u kojem sat stane u sljedecem koraku, s loptom koja leti kako je zadano
+function lastShot(rows, ball) {
+  const s = breaking(rows);
+  for (const c of s.grid.flat()) if (c) c.gift = null;
+  s.started = true;
+  s.time = G.TICK / 2;
+  s.balls = [Object.assign({ x: 5.5, y: 10, vx: 0, vy: -1, sp: 1, stuck: false, off: 0 }, ball)];
+  return s;
+}
+const untilBreak = (s) => {
+  for (let i = 0; i < 3000 && s.phase !== "toBuild"; i++) G.step(s, { px: 5.5 });
+  assert.equal(s.phase, "toBuild");
+  Object.assign(s, { phase: "toBreak", wait: 1 });
+  s.grid[0] = s.grid[0].map(() => ({ k: "O", id: 900, gift: null }));
+  G.step(s, {});
+  assert.equal(s.phase, "break");
+  return s;
+};
+
+test("zadnji let: lopta u zraku jos pogodi blok, a runda zavrsi cim ga razbije", () => {
+  const s = lastShot(["AAAAAAAAA."], {});
+  let ev = run(s, 1);
+  assert.ok(ev.some((e) => e.type === "last" && !e.clean));
+  assert.equal(s.phase, "break");
+  for (let i = 0; i < 600 && s.phase === "break"; i++) ev = ev.concat(run(s, 1, { px: 5.5, launch: true }));
+  assert.equal(ev.filter((e) => e.type === "break").length, 1);
+  assert.equal(ev.find((e) => e.type === "roundEnd").rest, 8);
+  assert.equal(s.time, 0);
+});
+
+test("zadnji let: lopta koja padne ne kaznjava, a ona na reketu ne moze opet krenuti", () => {
+  for (const px of [5.5, 1.5]) {
+    const s = lastShot(["AAAA......"], { vy: 1 });
+    s.fx.bomb = 1;
+    const ev = [];
+    for (let i = 0; i < 600 && s.phase === "break"; i++) ev.push(...run(s, 1, { px, launch: true }));
+    assert.equal(s.phase, "toBuild");
+    assert.ok(!ev.some((e) => ["lost", "break", "launch"].includes(e.type)));
+    assert.equal(s.score, 0);
+    assert.equal(untilBreak(s).fx.bomb, 1);
+    assert.equal(s.balls.length, 1);
+  }
+  const s = lastShot(["AAAA......"], { stuck: true });
+  assert.ok(run(s, 1).some((e) => e.type === "roundEnd"), "nema se sto cekati");
+});
+
+test("pojacanje koje pada na kraju runde jos se moze uhvatiti i vrijedi u iducoj", () => {
+  const want = {
+    I: (s) => s.fx.pierce === G.CFG.pierceRows, O: (s) => s.fx.bomb === 1, L: (s) => s.fx.long === G.CFG.longTime,
+    S: (s) => s.fx.sticky === G.CFG.stickyCatches, T: (s) => s.balls.length === 3 && s.balls.every((b) => b.stuck),
+    J: (s) => s.time === G.CFG.breakTime + G.CFG.extraTime, Z: () => true,
+  };
+  for (const clean of [false, true])
+    for (const k of G.KINDS) {
+      const s = lastShot(clean ? [] : ["AAAA......"], { stuck: true });
+      s.gifts = [{ k, from: "O", x: 5.5, y: 8 }];
+      run(s, 1);
+      assert.equal(s.phase, "break", "ceka pojacanje");
+      const wall = G.countBricks(s);
+      for (let i = 0; i < 600 && s.phase === "break"; i++) G.step(s, { px: 5.5 });
+      if (k === "Z" && !clean) assert.ok(G.countBricks(s) < wall, "munja pogodi odmah");
+      untilBreak(s);
+      assert.ok(want[k](s), `${k} ${clean ? "nakon ocistene" : "nakon isteka"}`);
+      if (k !== "Z" || !clean) continue;
+      const before = G.countBricks(s);
+      assert.ok(run(s, 1, { px: 5.5, launch: true }).some((e) => e.type === "zap"), "munja ceka ispucavanje");
+      assert.ok(G.countBricks(s) < before);
+      assert.equal(s.fx.zap, 0);
+    }
+});
+
+test("propusteno pojacanje nakon isteka ne vrijedi i ne zadrzi rundu", () => {
+  const s = lastShot(["AAAA......"], { stuck: true });
+  s.gifts = [{ k: "O", from: "O", x: 0.5, y: 8 }];
+  untilBreak(s);
+  assert.equal(s.fx.bomb, 0);
+});
+
+test("nepotroseno se prenosi: ucinci, lopte i jos vremena", () => {
+  const s = lastShot([], {});
+  s.time = 12;
+  s.extra = 5;
+  Object.assign(s.fx, { long: 7, pierce: 2, sticky: 1, bomb: 2 });
+  s.balls = [1, 2, 3].map((x) => Object.assign({}, s.balls[0], { x }));
+  untilBreak(s);
+  assert.deepEqual(Object.assign({}, s.fx, { long: Math.round(s.fx.long) }), { long: 7, pierce: 2, sticky: 1, bomb: 2, zap: 0 });
+  assert.equal(s.paddle.w, G.CFG.paddleLong);
+  assert.equal(s.balls.length, 3);
+  assert.equal(s.time, 30, "zid je pao prije nego su dodatne sekunde potrosene");
+  assert.equal(new Set(s.balls.map((b) => b.off)).size, 3);
+
+  const part = lastShot([], {});
+  Object.assign(part, { time: 3, extra: 5 });
+  assert.ok(Math.abs(untilBreak(part).time - 28) < 0.02, "ostale su samo tri sekunde");
+  const used = lastShot(["AAAA......"], {});
+  used.extra = 5;
+  assert.equal(untilBreak(used).time, 25, "vrijeme je isteklo, dakle i dodatno");
+});
+
+test("partija od prije 0.22.0 nastavi se bez prijenosa", () => {
+  const old = breaking(["AAAA......"]);
+  old.v = 5;
+  for (const k of ["last", "kept", "extra"]) delete old[k];
+  old.fx = { long: 3, pierce: 0, sticky: 0, bomb: 0 };
+  const up = G.upgrade(JSON.parse(JSON.stringify(old)));
+  assert.equal(up.fx.long, 3);
+  run(up, 60, { px: 5, launch: true });
+  up.time = 0;
+  untilBreak(up);
+  assert.equal(up.time, G.CFG.breakTime);
 });

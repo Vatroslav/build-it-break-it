@@ -796,8 +796,9 @@
       fx.trauma = Math.max(fx.trauma, 0.35);
       fx.texts.push({ x: s.paddle.x, y: CFG.paddleY - 1.4, vy: -0.8, life: 1.1, size: 0.8, color: "#ff6a52", text: "\u2212" + -e.pts });
     }
+    if (e.type === "last") sound(e.clean ? "clean" : "timeUp");
+    if (e.type === "landed") sparks(e.x, e.y, 14, Art.INK, 8);
     if (e.type === "roundEnd") {
-      sound(e.clean ? "clean" : "timeUp");
       banner(e.clean ? T().clean(e.bonus) : T().rest(e.rest), 1.7);
       if (!quiet) save();
     }
@@ -1046,7 +1047,7 @@
     const breaking = s.phase === "break" || s.phase === "toBreak";
     const sec = Math.ceil(s.phase === "break" ? s.time : CFG.breakTime);
     const count = $("count");
-    count.textContent = breaking ? T().seconds(sec) : s.phase === "build" ? T().blocksLeft(s.left) : "";
+    count.textContent = s.phase === "break" && s.last ? T().lastShot : breaking ? T().seconds(sec) : s.phase === "build" ? T().blocksLeft(s.left) : "";
     count.classList.toggle("hurry", s.phase === "break" && s.time < 6);
     const key = [JSON.stringify([s.queue, s.hold]), s.held, s.round, lang, view.cell, view.narrow, s.phase === "build"].join("|");
     if (key === hud.key) return;
@@ -1222,6 +1223,9 @@
     mark();
   }
 
+  // Lopta ceka na reketu i nista ne pada: nema se za sto pripremiti, pa se nastavlja bez odbrojavanja.
+  const resting = () => s.phase === "break" && !s.gifts.length && s.balls.every((b) => b.stuck);
+
   function begin(fresh) {
     Snd.wake();
     const goOn = running() && !fresh;
@@ -1229,10 +1233,12 @@
     if (mode === "start") clearFx();
     demo = null;
     if (fresh || !s || s.phase === "over") start();
-    wait = goOn ? 3 : 0;
-    if (goOn) sound("tick");
+    wait = goOn && !resting() ? 3 : 0;
+    if (wait) sound("tick");
+    input.acts = [];
+    input.launch = false;
     playMusic();
-    Music.muffle(goOn);
+    Music.muffle(wait > 0);
     document.body.classList.add("slide");
     setMode("play");
   }

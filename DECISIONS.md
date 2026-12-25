@@ -2,6 +2,22 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.22.0, zadnji let i prijenos pojačanja
+Vatra: "Da, uvedi da zadnji let vrijedi. I uvedi da se pokupljeni powerupovi prenose na iduću rundu. I da ako runda završi dok
+padaju, da je isto zadnji let. Uključujući 'More time', ako napravim clear."
+- **Kad sat dođe na nulu, svaka lopta u zraku dovrši let:** do prvog bloka od kojeg se odbije, do reketa ili do dna. Sat stoji, a lopta
+  koja tad padne ne kažnjava i ne odnosi pojačanja. Pitao je za ubrzavanje praznog kraja; predložio sam ovo jer i ubrzano prazno ostaje prazno.
+- **Pojačanja koja padaju čekaju se i nakon isteka i nakon očišćene ploče.** Dotad su nestajala.
+- **Prenosi se sve nepotrošeno:** ostatak dugog reketa, redovi Proboja, ljepljivi hvatovi, bombe i lopte koje nisu pale. Gubitak zadnje
+  lopte usred runde i dalje briše učinke.
+- **Još vremena prelazi samo ako je ploča očišćena prije nego se potrošilo,** i to onoliko koliko ga je ostalo. Uhvaćeno u zadnjem
+  letu vrijedi cijelih 5 s.
+- **Munja uhvaćena kad zida više nema** čeka prvo ispucavanje u idućoj rundi. Moj dodatak, inače bi ulov bio bez učinka.
+- **Trajanje partije:** polovica završi do 34. runde (prije 33.), ali dobre partije traju dulje: tri četvrtine do 43. umjesto 39., najdulja
+  66 umjesto 50 (`tools/vatra.js`, 50 partija). Težina zato nije dirana.
+- **Bez odbrojavanja kad lopta čeka na reketu** i ništa ne pada (Vatra: "stvari već stoje").
+- Zadnji blok u slaganju piše "Zadnji blok" / "Last block" umjesto broja (Vatra).
+
 ## 2026-12-25 - 0.21.1, sporija glazba na početku i nasumičan smjer lopte
 Vatra: "Mjuza u početku treba biti sporija. Sad je prebrza - pogotovo na arkanoidu." i "neka arkanoid starta s random
 smjerom lopte - ne uvijek isti."
