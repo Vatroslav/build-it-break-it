@@ -16,7 +16,11 @@
     firstQuota: 8,
     giftsPerBag: 2, // koliko od svakih sedam blokova nosi pojacanje
     maxQuota: 22, // 88 polja, oko 9 od 14 redova: mora ostati mjesta za ono sto se ne razbije
-    maxWall: 112, // ostatak i novi blokovi zajedno, od 140 polja ispod crte; vise od toga ne stane bez puno srece
+    // Ostatak i novi blokovi zajedno, od 140 polja ispod crte. Do runde wallFrom losa runda nije kraj, a poslije
+    // granica raste za polje po rundi do maxWallLate, gdje zid nakon loseg razbijanja jedva stane.
+    maxWall: 112,
+    wallFrom: 10,
+    maxWallLate: 126,
     minBlocks: 4, // toliko ih dobijes i kad nisi razbio gotovo nista
     breakTime: 25,
     flipTicks: 150,
@@ -25,15 +29,12 @@
     ballBox: 0.24, // pola stranice kvadrata kojim lopta sudara; crta se kao krug polumjera 0.28
     // Padanje blokova u celijama u sekundi. Nema granice: tu dobar igrac na kraju izgubi.
     fallStart: 1.1,
-    fallPerRound: 0.28,
-    // Brzina lopte u celijama u sekundi. Raste uglavnom iz runde u rundu, kao i padanje blokova. Do
-    // ballTop dode u 16. rundi, a od runde ballLateFrom opet ubrzava i u 60. dode do ballMax.
+    fallPerRound: 0.8,
+    // Brzina lopte u celijama u sekundi. Raste uglavnom iz runde u rundu, kao i padanje blokova, a do
+    // ballTop dode u 21. rundi.
     ballStart: 10,
-    ballPerRound: 0.7,
-    ballTop: 20,
-    ballLateFrom: 30,
-    ballLatePerRound: 1 / 3,
-    ballMax: 30,
+    ballPerRound: 1,
+    ballTop: 30,
     ballPerHit: 1.01, // svako odbijanje od reketa, do kraja runde ili do gubitka lopte
     ballHitTop: 1.25,
     paddleY: 18.5,
@@ -285,10 +286,7 @@
     s.balls = [{ x: s.paddle.x, y: CFG.paddleY - CFG.ballBox, vx: 0, vy: -1, sp: 1, stuck: true, off: 0.35 }];
   }
 
-  function ballPace(s) {
-    const late = Math.max(0, s.round - CFG.ballLateFrom) * CFG.ballLatePerRound;
-    return Math.min(Math.min(CFG.ballStart + CFG.ballPerRound * (s.round - 1), CFG.ballTop) + late, CFG.ballMax);
-  }
+  const ballPace = (s) => Math.min(CFG.ballStart + CFG.ballPerRound * (s.round - 1), CFG.ballTop);
 
   function aim(b, off) {
     const a = Math.max(-1, Math.min(1, off)) * CFG.maxAngle;
@@ -657,11 +655,13 @@
     emit(s, "flip", { to: "build" });
   }
 
+  const wallLimit = (s) => Math.min(CFG.maxWall + Math.max(0, s.round - CFG.wallFrom), CFG.maxWallLate);
+
   function startBuild(s) {
     s.round++;
     s.quota = Math.min(s.quota + (s.clean ? 2 : 1), CFG.maxQuota);
     // Kvota raste dalje, ali poslije lose runde dobijes samo onoliko blokova koliko ih ima gdje stati.
-    s.left = Math.min(s.quota, Math.max(CFG.minBlocks, Math.floor((CFG.maxWall - countBricks(s)) / 4)));
+    s.left = Math.min(s.quota, Math.max(CFG.minBlocks, Math.floor((wallLimit(s) - countBricks(s)) / 4)));
     s.phase = "build";
     spawn(s);
   }

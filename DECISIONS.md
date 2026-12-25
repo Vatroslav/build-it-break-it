@@ -2,6 +2,20 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.21.0, partija završi kad više ne stigneš
+Vatra: "Treba još malo tweakati jer sam sad umro kad mi je dopizdilo, a ne kad nisam više uspio."
+- **Zapis te partije:** 71 runda, 76 minuta, 120.760 bodova. Od 63. do 71. runde na punoj brzini ostajalo je 1-35 polja, a nakon
+  prijašnjih 40 i više uvijek se izvukao. Brzina ga nije srušila: na bržoj lopti gubi 8 umjesto 4 lopte po rundi, ali i više sruši.
+- **Puna brzina dolazi oko 21. runde umjesto 61.** Blok po rundi dobiva 0,8 polja/s umjesto 0,28, i dalje bez granice, a
+  lopta 1 umjesto 0,7 pa je na 30 u 21. rundi. Glazba je na 200 udaraca u istoj rundi.
+- **Loša runda s vremenom postaje opasna.** Granica ostatka i novih blokova do 10. runde je 112 polja kao dosad, a zatim raste za
+  polje po rundi do 126 (`wallFrom`, `maxWallLate`). Kasni kraj tako dolazi iz lošeg razbijanja, ne iz umora.
+- **Mjereno botom namještenim na njegov zapis** (`tools/vatra.js`): po 0.20.1 polovica partija traje dulje od 94 runde, sad
+  je polovica gotova do 33., a devet od deset između 22. i 46. (120 partija, sve su završile, nijedna prije 15.). U 74 % je
+  prije kraja ostalo 25 ili više polja. Na punoj brzini bot razbija nešto bolje od Vatre, pa on može završiti i ranije.
+- **Cilj od tridesetak rundi je moj izbor,** Vatra trajanje nije zadao.
+- Stari rekord (120.760 bodova) skupljen je po sporijim pravilima i više nije dostižan. Pitanje Vatri: popis ispočetka?
+
 ## 2026-12-22 - 0.20.1, glazba ubrzava do 61. runde, zapis duge partije
 Vatra: "Da, neka i glazba nastavi ubrzavati. I napokon umro."
 - **Tempo raste istim korakom i nakon 30. runde** (1,6 udarca po rundi), do 200 u 61. rundi. Tu staje, gotovo kad i lopta.

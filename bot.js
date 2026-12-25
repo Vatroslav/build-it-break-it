@@ -82,9 +82,11 @@ const HUMAN = {
   slip: 0.04, // koliko cesto krivo procijeni gdje ce pasti
   top: 24, // najveca brzina reketa, celija u sekundi
   push: 190, // ubrzanje
+  rest: [0.3, 0.7], // koliko sekundi s loptom na reketu stoji na mjestu
+  min: [0.7, 1.3], // koliko je najmanje drzi
 };
 
-function makeDemoBot(seed) {
+function makeDemoBot(seed, who = HUMAN) {
   const build = makeBot(seed, 0.8);
   const rnd = lcg(seed ^ 0x51ed270b);
   const between = (a, b) => a + rnd() * (b - a);
@@ -125,7 +127,7 @@ function makeDemoBot(seed) {
     let best = null;
     for (const g of s.gifts) {
       const t = (CFG.paddleY + 0.2 - g.y) / CFG.giftSpeed;
-      if (t < 0 || Math.abs(g.x - px) - s.paddle.w / 2 > HUMAN.top * 0.7 * t) continue;
+      if (t < 0 || Math.abs(g.x - px) - s.paddle.w / 2 > who.top * 0.7 * t) continue;
       if (!best || t < best.t) best = { x: g.x, t };
     }
     return best;
@@ -146,11 +148,11 @@ function makeDemoBot(seed) {
     const gift = prize(s);
     const half = s.paddle.w / 2;
     let target = px;
-    let top = HUMAN.top;
+    let top = who.top;
     let launch = false;
 
     if (stuck) {
-      if (!hold || hold.ball !== stuck) hold = { ball: stuck, x: spot(s, stuck), t: 0, n: 1, rest: between(0.3, 0.7), min: between(0.7, 1.3) };
+      if (!hold || hold.ball !== stuck) hold = { ball: stuck, x: spot(s, stuck), t: 0, n: 1, rest: between(...who.rest), min: between(...who.min) };
       hold.t += TICK;
       const n = s.balls.filter((b) => b.stuck).length;
       if (n > hold.n) hold.min = hold.t + between(0.6, 0.9); // sjela je jos jedna lopta
@@ -162,7 +164,7 @@ function makeDemoBot(seed) {
       if (gift && hold.t < 3) {
         // s loptom na reketu nema zurbe: prvo pokupi pojacanje
         target = gift.x;
-        top = HUMAN.top * 0.6;
+        top = who.top * 0.6;
         launch = false;
       }
     } else hold = null;
@@ -170,9 +172,9 @@ function makeDemoBot(seed) {
     if (down) {
       const left = (floor - down.y) / (down.vy * speed * down.sp); // sekundi do reketa
       if (!eye || eye.ball !== down) {
-        const slip = rnd() < HUMAN.slip;
+        const slip = rnd() < who.slip;
         eye = {
-          ball: down, wait: between(0.06, 0.2), until: rnd() < HUMAN.late ? between(0.12, 0.26) : 9,
+          ball: down, wait: between(0.06, 0.2), until: rnd() < who.late ? between(0.12, 0.26) : 9,
           dare: between(0.5, 1.05), // koliko riskira zbog pojacanja
           off: between(-0.75, 0.75), guess: between(-1.6, 1.6),
           miss: slip ? (rnd() < 0.5 ? -1 : 1) * between(0.35, 0.9) : 0,
@@ -182,7 +184,7 @@ function makeDemoBot(seed) {
       if (eye.wait <= 0 && left < eye.until && (!stuck || left < 0.5)) {
         // sto je lopta bliza, to je procjena bolja
         target = landing(down) + eye.guess * Math.min(1, left * 1.4) - (eye.miss ? Math.sign(eye.miss) * half + eye.miss : eye.off * half);
-        top = HUMAN.top;
+        top = who.top;
         launch = false;
       }
       if (gift) {
@@ -190,7 +192,7 @@ function makeDemoBot(seed) {
         const apart = Math.abs(land - gift.x) - half * 1.6;
         // oboje stane na reket, ili se poslije pojacanja stigne vratiti na loptu; inace je lopta vaznija
         if (apart <= 0) target = Math.max(land - half * 0.8, Math.min(land + half * 0.8, gift.x));
-        else if (gift.t < left && apart < HUMAN.top * eye.dare * (left - gift.t)) target = gift.x;
+        else if (gift.t < left && apart < who.top * eye.dare * (left - gift.t)) target = gift.x;
       }
     } else {
       eye = null;
@@ -198,7 +200,7 @@ function makeDemoBot(seed) {
       const up = s.balls.find((b) => !b.stuck);
       if (gift && !stuck) {
         target = gift.x;
-        top = HUMAN.top * 0.6;
+        top = who.top * 0.6;
       } else if (up && !stuck) {
         target = W / 2 + (up.x - W / 2) * 0.6;
         top = 7;
@@ -206,7 +208,7 @@ function makeDemoBot(seed) {
     }
 
     const want = Math.max(-top, Math.min(top, (target - px) * 11));
-    v += Math.max(-HUMAN.push * TICK, Math.min(HUMAN.push * TICK, want - v));
+    v += Math.max(-who.push * TICK, Math.min(who.push * TICK, want - v));
     px += v * TICK;
     const edge = s.paddle.w / 2;
     if (px < edge || px > W - edge) {
@@ -254,6 +256,6 @@ function tune(args) {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { makeBot, makeDemoBot, play, tune };
+if (typeof module !== "undefined") module.exports = { makeBot, makeDemoBot, HUMAN, play, tune };
 else window.TABot = { makeBot, makeDemoBot, play };
 })();

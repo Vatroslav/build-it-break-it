@@ -25,6 +25,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 | `dev.js` | dev konzola, prijava buga i slanje zapisa partija, samo na localhostu |
 | `stats.js` | što se o partiji zapisuje |
 | `bot.js`, `tools/measure.js` | bot za mjerenje (`makeBot`), bot u pozadini izbornika (`makeDemoBot`) i mjerenje tempa (`npm run measure`; proba drugih brojki: `node tools/measure.js 40 giftsPerBag=3`) |
+| `tools/vatra.js` | koliko rundi traje partija igrača koji igra približno kao Vatra; proba drugih brojki: `node tools/vatra.js 40 fallPerRound=0.6` |
 | `tools/gifts.js` | koliko koje pojačanje sruši; proba drugih brojki: `node tools/gifts.js 40 pierceRows=3` |
 | `tools/replay.js` | ponavljanje prijave buga |
 
@@ -62,8 +63,8 @@ vodi igru bez čekanja na ekran i stane na uvjetu, `TADev.go()` je opet pušta. 
 ## Zamke i pouke
 - U početnom izborniku na ekranu je botova partija, a `s` je i dalje Vatrina. Botova je `s` samo unutar `playDemo`, da je
   spremanje i rekordi nikad ne vide. `TADev.load` i `TADev.run` preskaču izbornik i odbrojavanje.
-- Bot igra puno slabije od Vatre (očisti 54-60 % rundi, on 14 od 14). Težinu suditi po njegovu zapisu,
-  bota samo za usporedbu dviju inačica.
+- `makeBot` igra drukčije od Vatre, pa njime samo uspoređivati dvije inačice. Za težinu i trajanje partije koristiti `tools/vatra.js`,
+  a sud donijeti po Vatrinu zapisu.
 - Vatrina stranica se sama osvježi čim se promijeni verzija u `package.json`: dizati je zadnju, a stara
   pravila za usporedbu vrtjeti u kopiji pod `tmp/`, nikad u ovom folderu.
 - Izmjena oblika stanja: povećati `v` i dopuniti `upgrade` u `game.js`, inače Vatri propadne započeta partija.

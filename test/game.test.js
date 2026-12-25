@@ -473,13 +473,15 @@ test("isto ime dogadaja uvijek nosi ista polja", () => {
 });
 
 test("nakon lose runde dobijes manje blokova, a kvota raste dalje", () => {
-  const next = (rest, quota) => {
+  const next = (rest, quota, round = 2) => {
     const rows = [];
     for (let n = rest; n > 0; n -= 9) rows.push("A".repeat(Math.min(n, 9)).padEnd(10, "."));
     const s = breaking(rows);
     s.quota = quota;
+    s.round = round - 1;
     s.time = 0;
     run(s, G.CFG.flipTicks + 2);
+    assert.equal(s.round, round);
     assert.equal(s.phase, "build");
     assert.equal(G.countBricks(s), rest);
     return [s.left, s.quota];
@@ -489,6 +491,9 @@ test("nakon lose runde dobijes manje blokova, a kvota raste dalje", () => {
   assert.deepEqual(next(24, 21), [22, 22], "malo ostatka ne mijenja nista");
   assert.deepEqual(next(25, 21), [21, 22]);
   assert.deepEqual(next(108, 21), [4, 22]);
+  // Kasnije isti ostatak donosi sve vise blokova, pa losa runda moze biti i zadnja.
+  assert.deepEqual([10, 14, 18, 24, 60].map((round) => next(51, 22, round)[0]), [15, 16, 17, 18, 18]);
+  assert.equal(next(38, 22, 24)[0], 22);
 });
 
 test("lopta svaku rundu krece brze, do gornje granice, i ne preskoci reket", () => {
@@ -510,9 +515,9 @@ test("lopta svaku rundu krece brze, do gornje granice, i ne preskoci reket", () 
     }
     return last;
   };
-  const start = [1, 5, 10, 14, 16, 30].map((r) => +speed(r, 0).toFixed(1));
-  assert.deepEqual(start, [10, 12.8, 16.3, 19.1, 20, 20]);
-  assert.ok(Math.abs(speed(30, 40) - 25) < 0.1);
+  const start = [1, 5, 10, 20, 21, 60].map((r) => +speed(r, 0).toFixed(1));
+  assert.deepEqual(start, [10, 14, 19, 29, 30, 30]);
+  assert.ok(Math.abs(speed(30, 40) - 37.5) < 0.1);
 });
 
 test("rekordi: ista partija ima jedan redak, a trenutna se vidi i kad nije medu prvima", () => {
@@ -582,7 +587,7 @@ test("bot iz izbornika ponekad promasi, skuplja pojacanja i ne pusta loptu s rek
   assert.ok(shortest > 0.6, `najkrace drzanje ${shortest} s`);
 });
 
-test("blokovi i lopta ubrzavaju i nakon 30. runde", () => {
+test("blokovi padaju svaku rundu brze, bez granice", () => {
   // sekundi da blok sam padne deset redova
   const fall = (round) => {
     const s = G.newGame(1);
@@ -595,21 +600,9 @@ test("blokovi i lopta ubrzavaju i nakon 30. runde", () => {
     }
     return ticks * G.TICK;
   };
-  // celija u sekundi, prije prvog odbijanja
-  const ball = (round) => {
-    const s = breaking(["O........."]);
-    s.round = round;
-    G.step(s, { acts: [], px: 5, launch: true });
-    const { x, y } = s.balls[0];
-    for (let i = 0; i < 12; i++) G.step(s, { acts: [], px: 5 });
-    return Math.hypot(s.balls[0].x - x, s.balls[0].y - y) / (12 * G.TICK);
-  };
-  assert.ok(Math.abs(ball(16) - 20) < 0.1 && Math.abs(ball(30) - 20) < 0.1, "do 30. runde lopta je kao prije");
-  assert.ok(Math.abs(ball(62) - 30) < 0.1, `lopta u 62. rundi: ${ball(62)}`);
-  assert.ok(ball(45) > ball(30) && ball(60) > ball(45));
-  assert.equal(ball(200).toFixed(3), ball(60).toFixed(3));
-  assert.ok(fall(30) / fall(62) > 1.8, `deset redova: ${fall(30)} s u 30. rundi, ${fall(62)} s u 62.`);
-  assert.ok(fall(90) < fall(62), "padanje nema granice");
+  const times = [1, 5, 10, 20, 30, 40, 60].map(fall);
+  times.slice(1).forEach((x, i) => assert.ok(x < times[i], times.join(" ")));
+  assert.ok(Math.abs(fall(22) - 0.56) < 0.03, `u 22. rundi deset redova za ${fall(22)} s`);
 });
 
 test("kraj duge partije stigne u zapis i kad preglednik odbije keepalive", async () => {

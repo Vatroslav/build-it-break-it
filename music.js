@@ -10,8 +10,8 @@
   const BARS = 32;
   const SWING = 0.08;
 
-  // Runda 1 je mirnija od izbornika. Zadnje ubrzanje je u 61. rundi, kad i lopta dode do najvece brzine.
-  const tempo = (part, round) => (part === "menu" ? 112 : Math.min(104 + 1.6 * (round - 1), 200));
+  // Runda 1 je mirnija od izbornika. Zadnje ubrzanje je u 21. rundi, kad i lopta dode do najvece brzine.
+  const tempo = (part, round) => (part === "menu" ? 112 : Math.min(104 + 4.8 * (round - 1), 200));
   // Uz tempo se u rundi 10 i 20 pridruzi jos instrumenata.
   const layer = (part, round) => (part === "menu" ? 0 : round >= 20 ? 2 : round >= 10 ? 1 : 0);
 
