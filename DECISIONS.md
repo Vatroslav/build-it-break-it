@@ -2,6 +2,14 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.23.3, ritam slaganja i osvježavanje stranice
+- Vatra: "Nije usklađeno. Sad je tetris prespor." Slušao je 0.23.1 (slaganje 150, razbijanje 200), jer mu se 0.23.2 nije učitala.
+- **Zajednički tempo u 21. rundi je 175:** 200 mu je bilo prebrzo, 150 presporo. Dalje raste po jedan po rundi do 200 u 46. rundi.
+- **Bubanj u slaganju udara na svaki udarac, kao i u razbijanju.** Do 20. runde udarao je na svaki drugi, pa je i uz isti tempo
+  zvučao upola sporije.
+- **Stranica koja pri učitavanju nije doznala svoju verziju nikad se više nije sama osvježila.** Sad se osvježi kad se prozor vrati u
+  prvi plan. Zašto joj verzija nije stigla, ne znam: u 12 probnih učitavanja nije se ponovilo.
+
 ## 2026-12-25 - 0.23.2, isti tempo u slaganju i razbijanju
 - Vatra: "Beat bi trebao biti iste brzine u obje igre." **Oba dijela iste runde sviraju istim tempom:** 82 udarca u minuti u prvoj
   rundi, 150 u 21., pa po jedan više do 180 u 51. Time ne vrijedi ni sporije razbijanje iz 0.21.1 ni brže iz 0.23.1.

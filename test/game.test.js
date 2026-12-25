@@ -660,7 +660,7 @@ test("glazba krene sporo i ubrzava, istim tempom u slaganju i razbijanju", () =>
   const { tempo } = window.TAMusic;
   for (let n = 1; n <= 90; n++) assert.equal(tempo("break", n), tempo("build", n), `runda ${n}`);
   for (let n = 2; n <= 21; n++) assert.ok(tempo("build", n) >= tempo("build", n - 1), `runda ${n}`);
-  assert.deepEqual([1, 5, 21, 40, 51, 90].map((n) => tempo("build", n)), [82, 87, 150, 169, 180, 180]);
+  assert.deepEqual([1, 5, 21, 40, 51, 90].map((n) => tempo("build", n)), [82, 89, 175, 194, 200, 200]);
 });
 
 test("lopta svaki put krece u drugom smjeru, lijevo ili desno", () => {

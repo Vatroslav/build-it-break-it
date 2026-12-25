@@ -190,8 +190,9 @@
 
   // Nova verzija na disku: cim se prozor vrati u prvi plan, stranica se sama osvjezi. Partija je tada
   // vec spremljena, jer gubitak fokusa uvijek pauzira igru.
+  // Stranica koja pri ucitavanju nije doznala svoju verziju isto se osvjezi, inace bi zauvijek ostala na staroj.
   window.addEventListener("focus", async () => {
-    if (A.mode() === "play" || !A.version()) return;
+    if (A.mode() === "play") return;
     const now = await fetch("package.json").then((r) => r.json()).catch(() => null);
     if (now && now.version !== A.version() && A.mode() !== "play") location.reload();
   });

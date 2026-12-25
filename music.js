@@ -13,8 +13,8 @@
   // Slaganje i razbijanje iste runde sviraju istim tempom. Prve runde su spore, ubrzava sve jace do 21. runde, kad i lopta
   // dode do najvece brzine, a dalje po jedan udarac po rundi.
   const START = 82;
-  const FULL = 150;
-  const TOP = 180;
+  const FULL = 175;
+  const TOP = 200;
   function tempo(part, round) {
     if (part === "menu") return 112;
     const far = Math.min((round - 1) / 20, 1);
@@ -99,10 +99,9 @@
         // cekici: ritam 3-3-4-2-4
         [0, 3, 6, 10, 12].forEach((s, i) => k.wood(at(bar, s), i ? 0.045 : 0.07, i % 2 === 0, 0.35));
         for (let s = 0; s < 16; s += hot > 1 ? 1 : 2) k.shaker(at(bar, s), s % 4 === 2 ? 0.05 : 0.025);
-        k.kick(at(bar, 0), 0.3, true);
-        k.kick(at(bar, 8), 0.2, true);
+        // bubanj na svaki udarac, kao i u razbijanju; samo na svaki drugi slaganje zvuci upola sporije
+        [0.3, 0.16, 0.2, 0.16].forEach((vol, i) => k.kick(at(bar, i * 4), vol, true));
         if (hot > 0) [[6, 147], [14, 147], [15, 175]].forEach(([s, f]) => k.conga(at(bar, s), f, 0.05, -0.2));
-        if (hot > 1) [4, 12].forEach((s) => k.kick(at(bar, s), 0.16, true));
         if (last) [12, 13, 14, 15].forEach((s, i) => k.conga(at(bar, s), [220, 220, 175, 147][i], 0.08, 0.2));
       }
       if (part === "break") {
