@@ -286,11 +286,12 @@
     s.kept = 0;
   }
 
-  // Svaka lopta ima svoj smjer: lijevo ili desno, 9 do 43 stupnja od okomice. Vidi se prije ispucavanja.
+  // Jedna lopta krene nasumicno lijevo ili desno, 9 do 43 stupnja od okomice. Vise njih se rasporedi po reketu, da se
+  // ne preklapaju i ne lete zajedno. Smjer se vidi prije ispucavanja.
   function serve(s, n) {
     s.balls = [];
     for (let i = 0; i < n; i++) {
-      const off = (rand(s) < 0.5 ? -1 : 1) * (0.15 + 0.55 * rand(s));
+      const off = n > 1 ? 1.4 * ((i + 0.4 + 0.2 * rand(s)) / n) - 0.7 : (rand(s) < 0.5 ? -1 : 1) * (0.15 + 0.55 * rand(s));
       s.balls.push({ x: s.paddle.x, y: CFG.paddleY - CFG.ballBox, vx: 0, vy: -1, sp: 1, stuck: true, off });
     }
   }
@@ -526,10 +527,9 @@
     if (s.last) land(s, b);
   }
 
-  // Zadnji let lopte je gotov, a lopta ostaje za iducu rundu.
+  // Zadnji let lopte je gotov. Za iducu rundu je vec ubrojena (s.kept).
   function land(s, b) {
     b.done = true;
-    s.kept++;
     emit(s, "landed", { x: b.x, y: b.y });
   }
 
@@ -584,13 +584,14 @@
     }
     if (g.k === "T" && s.last) s.kept += 2;
     else if (g.k === "T") {
-      const src = s.balls[0];
+      // Od lopte koja pada tik uz reket ili ispod njega nove bi odmah pale s njom, pa tada krenu s reketa.
+      const src = s.balls.find((b) => b.stuck || b.y < CFG.paddleY - (b.vy > 0 ? 2 : 0)) || { x: s.paddle.x, y: CFG.paddleY - CFG.ballBox, sp: 1, stuck: true };
       // S reketa nove dvije krenu svaka u svom nasumicnom smjeru, a u letu se odvoje od lopte lijevo i desno.
-      const first = src && src.stuck ? 1.8 * rand(s) - 0.9 : 0;
+      const first = src.stuck ? 1.8 * rand(s) - 0.9 : 0;
       let second = first;
-      while (src && src.stuck && Math.abs(second - first) < 0.3) second = 1.8 * rand(s) - 0.9;
+      while (src.stuck && Math.abs(second - first) < 0.3) second = 1.8 * rand(s) - 0.9;
       for (const [da, off] of [[-0.4, first], [0.4, second]]) {
-        if (!src || s.balls.length >= CFG.maxBalls) break;
+        if (s.balls.length >= CFG.maxBalls) break;
         const nb = { x: src.x, y: src.y, sp: src.sp, stuck: false, off: 0, vx: 0, vy: 0 };
         if (src.stuck) aim(nb, off);
         else {
@@ -682,6 +683,7 @@
       // Runda je gotova, ali ono sto je u zraku jos vrijedi. Sat stoji, a izgubljena lopta se ne kaznjava.
       s.last = clean ? "clean" : "time";
       s.extra = Math.min(s.extra, s.time);
+      s.kept = Math.max(1, s.balls.length); // koliko ih je sad u igri, toliko ih krece i u iducu rundu, i ako u zadnjem letu padnu
       emit(s, "last", { clean });
     }
     if (s.last) {
@@ -705,7 +707,6 @@
 
   function endBreak(s, clean) {
     s.clean = clean;
-    s.kept += s.balls.length;
     let bonus = 0;
     if (clean) {
       bonus = CFG.pts.clean + Math.floor(s.time) * CFG.pts.second;

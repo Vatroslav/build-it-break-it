@@ -799,6 +799,42 @@ test("kad je runda gotova i nijedna lopta ne leti, sva pojacanja dolete na reket
   }
 });
 
+test("koliko je lopti u igri kad vrijeme istekne, toliko ih je u iducoj rundi, a Tri lopte poslije toga dodaju dvije", () => {
+  const seen = { prije: 0, poslije: 0 };
+  for (let i = 0; i < 300; i++) {
+    const a = ((i * 7) % 20) / 10 - 1;
+    const s = lastShot(["OOOOOOOOO."], { x: 1 + ((i * 13) % 80) / 10, y: 3 + ((i * 29) % 170) / 10, vx: Math.sin(a), vy: (i % 2 ? -1 : 1) * Math.cos(a) });
+    s.time = 0.6;
+    s.gifts = [{ k: "T", from: "O", x: 5.5, y: G.CFG.paddleY - (i % 60) / 10 }];
+    let when = null;
+    let balls = 0;
+    for (let t = 0; t < 3000 && s.phase === "break"; t++) {
+      const last = s.last;
+      const ev = run(s, 1, { px: 5.5 });
+      if (ev.some((e) => e.type === "gift")) when = last ? "poslije" : "prije";
+      if (ev.some((e) => e.type === "last")) balls = Math.max(1, s.balls.length);
+    }
+    if (!when) continue;
+    seen[when]++;
+    untilBreak(s);
+    assert.equal(s.balls.length, when === "prije" ? balls : balls + 2, `${when}, pokusaj ${i}`);
+    const x = s.balls.map((b) => b.off).sort((p, q) => p - q);
+    for (let n = 1; n < x.length; n++) assert.ok(x[n] - x[n - 1] > 0.3, "lopte se ne preklapaju");
+  }
+  assert.ok(seen.prije > 30 && seen.poslije > 30, JSON.stringify(seen));
+});
+
+test("Tri lopte dok jedina lopta pada mimo reketa: nove dvije krenu s reketa", () => {
+  for (const y of [-0.8, 0.1, 0.8]) {
+    const s = lastShot(["AAAA......"], { x: 1, y: G.CFG.paddleY + y, vy: 1 });
+    s.time = 10;
+    s.gifts = [{ k: "T", from: "O", x: 5.5, y: G.CFG.paddleY + 0.2 }];
+    const ev = run(s, 60, { px: 5.5 });
+    assert.equal(s.balls.length, 2);
+    assert.ok(s.balls.every((b) => b.vy < 0) && !ev.some((e) => e.type === "lost"));
+  }
+});
+
 test("dok lopta u zadnjem letu jos leti, pojacanja padaju ravno i mogu se propustiti", () => {
   const s = lastShot(["AAAA......"], { x: 8, y: 16, vy: -1 });
   s.gifts = [{ k: "O", from: "O", x: 0.5, y: G.CFG.paddleY - 1 }, { k: "I", from: "O", x: 0.5, y: 0.5 }];

@@ -2,6 +2,18 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.23.5, Tri lopte na isteku vremena i izgled lopte s pojačanjem
+- Vatra: "Pokupio sam 3ball taman kad je vrijeme isteklo - u idućoj rundi ga nisam imao." U zapisu je to 26. runda: uhvaćene su
+  kad je vrijeme već isteklo i lopta već pala, pa je po starim pravilima dobio dvije lopte umjesto tri. Zašto nije vidio ni drugu, ne
+  znam; dvije lopte su se na početku runde u 30 % slučajeva gotovo preklapale.
+- **Koliko je lopti u igri kad vrijeme istekne, toliko ih je u idućoj rundi,** i ako u zadnjem letu padnu. Dotad su se brojale samo
+  one koje su pogodile blok ili reket, pa je u probi 42 % Tri lopte uhvaćenih netom prije isteka propalo. Uhvaćene nakon isteka dodaju dvije.
+- **Više lopti na početku runde raspoređeno je po reketu,** da se vide i ne lete zajedno.
+- **Tri lopte uhvaćene dok lopta pada mimo reketa kreću s reketa.** Dotad su nastajale uz loptu koja pada i pale s njom.
+- **Lopta s Probojem je plava, a s Bombom žuta s prstenom koji pulsira i iskrama** (Vatra: "neka lopta bude plavija", "neka se jače
+  ističe kad je Bomb"). Uz oboje je plava s prstenom.
+- Trajanje partije je ostalo isto: polovica do 38. runde (`tools/vatra.js`, 50 partija).
+
 ## 2026-12-25 - 0.23.4, magnet i nakon isteka vremena
 - Vatra: "Kad je Last shot, a ja umro i pada samo power up, taj power up ne poleti na mene." **Pojačanja u zadnjem letu polete na
   reket čim nijedna lopta više nije u zraku,** svejedno je li pala, pogodila blok ili stoji na reketu. Dok koja lopta još leti,

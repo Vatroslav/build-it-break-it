@@ -395,34 +395,36 @@
     }
   }
 
+  // Lopta s Probojem je plava, a s Bombom zuta s prstenom koji pulsira. Uz oboje je plava s prstenom.
+  const PIERCE = "#2b9dff";
   function drawBalls(g, a) {
+    const pierce = s.fx.pierce > 0;
+    const bomb = s.fx.bomb > 0;
+    const body = pierce ? PIERCE : bomb ? Art.COLORS.O : Art.INK;
+    const beat = 0.5 + 0.5 * Math.sin(performance.now() / 70);
     for (const b of s.balls) {
       const x = (b.ox === undefined ? b.x : b.ox + (b.x - b.ox) * a) + (b.stuck ? lead() : 0);
       const y = b.oy === undefined ? b.y : b.oy + (b.y - b.oy) * a;
       const trail = fx.trails.get(b) || [];
-      const pierce = s.fx.pierce > 0;
       trail.forEach((t, i) => {
         const f = (i + 1) / trail.length;
-        g.globalAlpha = f * (pierce ? 0.6 : 0.22);
-        g.fillStyle = pierce ? Art.COLORS.I : Art.INK;
+        g.globalAlpha = f * (pierce ? 0.7 : bomb ? 0.45 : 0.22);
+        g.fillStyle = body;
         g.beginPath();
         g.arc(t[0], t[1], 0.26 * f, 0, 7);
         g.fill();
       });
       g.globalAlpha = 1;
-      g.fillStyle = pierce ? "#bdf3fb" : Art.INK;
+      g.fillStyle = body;
       g.beginPath();
       g.arc(x, y, 0.28, 0, 7);
       g.fill();
-      if (s.fx.bomb > 0) {
-        g.fillStyle = "#17171a";
+      if (bomb) {
+        g.strokeStyle = Art.COLORS.O;
+        g.lineWidth = 0.09;
         g.beginPath();
-        g.arc(x, y, 0.19, 0, 7);
-        g.fill();
-        g.fillStyle = Art.COLORS.O;
-        g.beginPath();
-        g.arc(x, y, 0.07 + 0.05 * Math.sin(performance.now() / 60), 0, 7);
-        g.fill();
+        g.arc(x, y, 0.42 + 0.1 * beat, 0, 7);
+        g.stroke();
       }
       if (b.stuck) {
         const ang = b.off * CFG.maxAngle;
@@ -1030,6 +1032,7 @@
       const t = fx.trails.get(b) || [];
       if (b.stuck) t.length = 0;
       else t.push([b.x, b.y]);
+      if (s.fx.bomb > 0 && !b.stuck) sparks(b.x, b.y, 1, Art.COLORS.O, 4);
       while (t.length > (s.fx.pierce > 0 ? 9 + 3 * s.fx.pierce : 9)) t.shift();
       fx.trails.set(b, t);
     }
