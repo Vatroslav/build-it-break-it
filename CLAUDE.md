@@ -11,6 +11,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
   popravljaju se bugovi i ono što je sam prijavio.
 - Bez oglasa, računa i mreže. Zapis partija ostaje na Vatrinom PC-u i radi samo na localhostu. Tekst na hrvatskom i engleskom (`strings.js`).
 - Repo je javan (`Vatroslav/build-it-break-it`): sve što se commita vide svi.
+- **Push na `main` odmah objavljuje igru** (GitHub Pages): https://vatroslav.github.io/build-it-break-it/
 - Bez slika i zvukova iz AI generatora: sve se crta i svira u kodu.
 
 ## Gdje je što
@@ -34,8 +35,7 @@ paketa. Zašto je što odlučeno: `DECISIONS.md` - pročitati prije izmjene prav
 - `python serve.py 8811` pa http://localhost:8811. Testovi: `npm test`.
 - Za Vatru server pokrenuti u Terminal panelu (`run_in_terminal`): onaj iz `preview_start` app sam ugasi.
 - Verzija je u `package.json`.
-- Mobitel: Vatra ga isprobava tek kad se igra objavi (22.12.2026.). Preko kućnog Wi-Fi-ja mu se nije otvorila,
-  uzrok nije tražen. Dotad je mobitel provjeren samo u emulaciji.
+- Mobitel: Vatra ga isprobava preko javnog linka (objavljeno 25.12.2026.). Dok ne javi kako radi, provjeren je samo u emulaciji.
 - Nakon izmjene: testovi, partija u pregledniku na širini desktopa i mobitela, konzola bez grešaka.
 
 ## Prijava buga

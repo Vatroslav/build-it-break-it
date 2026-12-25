@@ -9,6 +9,8 @@ Najnovije na vrhu. Odluka, pa razlog.
   igre poput Apotrisa. Lokalni folder ostaje `tetris-arkanoid`.
 - **Provjereno prije objave:** u svih 48 commita nema tajni (gitleaks), poslovnih podataka ni tuđih slika i zvukova. Zapisi partija i
   prijave bugova nikad nisu bili u gitu.
+- **Igra se na https://vatroslav.github.io/build-it-break-it/** (GitHub Pages, grana `main`). Ondje nema dev konzole ni zapisa partija:
+  rekordi i započeta partija ostaju u pregledniku onoga tko igra, i odvojeni su od onih na localhostu.
 - Licence nema, kao ni u većini Vatrinih javnih repoa: kod se smije gledati, a za ponovnu upotrebu treba pitati.
 
 ## 2026-12-25 - 0.24.1, za sve blokove uvijek ima mjesta
