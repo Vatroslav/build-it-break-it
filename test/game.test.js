@@ -364,7 +364,12 @@ test("zapis partije se slaze sa stanjem igre", () => {
   const zap = [];
   for (const seed of [21, 22, 23, 24]) {
     let log = null;
-    const { s } = play(seed, 0.6, { maxRounds: 8, each: (st) => Stats.note(log || (log = Stats.make(st, "x")), st, "x") });
+    const { s } = play(seed, 0.6, { maxRounds: 8, each: (st) => {
+      Stats.note(log || (log = Stats.make(st, "x")), st, "x");
+      const caught = st.events.some((e) => e.type === "gift" && e.kind === "Z");
+      const bolt = st.events.find((e) => e.type === "zap");
+      if (caught && bolt) zap.push([log.gifts.filter((g) => g.k === "Z").pop(), bolt.cells.length]);
+    } });
     assert.equal(log.removed, s.stats.broken);
     assert.equal(log.gifts.length, s.stats.gifts);
     assert.equal(log.rounds.filter((r) => r.clean).length, s.stats.clean);
@@ -373,9 +378,8 @@ test("zapis partije se slaze sa stanjem igre", () => {
       assert.ok(g.after <= g.wall && g.direct <= g.wall && g.sec <= Stats.WINDOW + 0.02);
       assert.ok(log.dropped[g.k] > 0);
     }
-    zap.push(...log.gifts.filter((g) => g.k === "Z"));
   }
-  assert.ok(zap.length && zap.every((g) => g.direct >= Math.min(4, g.wall)));
+  assert.ok(zap.length && zap.every(([g, cells]) => g.direct >= cells));
 });
 
 test("kad sve lopte padnu u istom trenutku dolazi tocno jedna nova i kazna je jedna", () => {
@@ -758,6 +762,46 @@ test("pojacanje koje pada na kraju runde jos se moze uhvatiti i vrijedi u iducoj
       assert.ok(G.countBricks(s) < before);
       assert.equal(s.fx.zap, 0);
     }
+});
+
+test("Tri lopte dok lopta stoji na reketu: dvije nove krenu prema gore u nasumicnim smjerovima", () => {
+  const seen = [];
+  for (let seed = 1; seed <= 100; seed++) {
+    const s = breaking(["AAAA......"]);
+    s.rng = seed * 7919;
+    s.started = true;
+    s.gifts = [{ k: "T", from: "O", x: s.paddle.x, y: G.CFG.paddleY + 0.2 }];
+    run(s, 1);
+    const [own, a, b] = s.balls;
+    assert.equal(s.balls.length, 3);
+    assert.ok(own.stuck && !a.stuck && !b.stuck && a.vy < 0 && b.vy < 0);
+    assert.ok(Math.abs(a.vx - b.vx) > 0.1, "ne lete zajedno");
+    seen.push(a.vx, b.vx);
+  }
+  assert.ok(new Set(seen.map((v) => v.toFixed(2))).size > 50);
+  const left = seen.filter((v) => v < 0).length;
+  assert.ok(left > 60 && left < 140, `lijevo ${left} od 200`);
+});
+
+test("nakon ociscene ploce sva pojacanja dolete na reket, a nakon isteka padaju ravno", () => {
+  const far = () => [{ k: "O", from: "O", x: 0.5, y: 2 }, { k: "S", from: "O", x: 9.5, y: 9 }, { k: "I", from: "O", x: 0.5, y: G.CFG.paddleY + 1 }];
+  for (const early of [true, false]) {
+    // zid padne prije isteka ili tek u zadnjem letu
+    const s = lastShot(early ? [] : ["A........."], { stuck: true });
+    s.gifts = far();
+    run(s, 1, { px: 8 });
+    if (!early) G.destroy(s, [[0, 0]], "ball");
+    let ticks = 0;
+    for (; ticks < 600 && s.phase === "break"; ticks++) G.step(s, { px: 8 });
+    assert.deepEqual([s.fx.bomb, s.fx.sticky, s.fx.pierce], [1, G.CFG.stickyCatches, G.CFG.pierceRows]);
+    assert.ok(ticks * G.TICK < 1, "stignu za manje od sekunde");
+  }
+  const s = lastShot(["AAAA......"], { stuck: true });
+  s.gifts = far();
+  run(s, 60, { px: 8 });
+  assert.equal(s.gifts[0].x, 0.5);
+  untilBreak(s);
+  assert.equal(s.fx.bomb, 0);
 });
 
 test("propusteno pojacanje nakon isteka ne vrijedi i ne zadrzi rundu", () => {

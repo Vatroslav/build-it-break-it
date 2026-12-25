@@ -1024,6 +1024,7 @@
     fx.trauma = Math.max(0, fx.trauma - 1.7 * dt);
     fx.paddleHit = Math.max(0, fx.paddleHit - 8 * dt);
     if (fx.banner && (fx.banner.life -= dt) <= 0) fx.banner = null;
+    if (s.last === "clean") for (const q of s.gifts) sparks(q.x, q.y, 2, Art.COLORS[q.from], 3); // trag dok lete na reket
     for (const b of fx.trails.keys()) if (!s.balls.includes(b)) fx.trails.delete(b);
     for (const b of s.balls) {
       const t = fx.trails.get(b) || [];
@@ -1223,8 +1224,12 @@
     mark();
   }
 
-  // Lopta ceka na reketu i nista ne pada: nema se za sto pripremiti, pa se nastavlja bez odbrojavanja.
-  const resting = () => s.phase === "break" && !s.gifts.length && s.balls.every((b) => b.stuck);
+  // Nema se za sto pripremiti, pa se nastavlja bez odbrojavanja: ploca je ociscena ili se okrece,
+  // ili lopta ceka na reketu i nista ne pada.
+  function resting() {
+    if (s.phase === "toBuild" || s.phase === "toBreak") return true;
+    return s.phase === "break" && (s.last === "clean" || (!s.gifts.length && s.balls.every((b) => b.stuck)));
+  }
 
   function begin(fresh) {
     Snd.wake();

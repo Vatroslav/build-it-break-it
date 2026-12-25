@@ -50,6 +50,7 @@
     zapCount: 4,
     bombRadius: 2.1,
     giftSpeed: 5.5,
+    giftPull: 60, // koliko brzo ubrzavaju prema reketu nakon ociscene ploce
     pts: { brick: 10, gift: 50, lost: -100, clean: 500, second: 20 },
   };
 
@@ -584,12 +585,18 @@
     if (g.k === "T" && s.last) s.kept += 2;
     else if (g.k === "T") {
       const src = s.balls[0];
-      for (const da of [-0.4, 0.4]) {
+      // S reketa nove dvije krenu svaka u svom nasumicnom smjeru, a u letu se odvoje od lopte lijevo i desno.
+      const first = src && src.stuck ? 1.8 * rand(s) - 0.9 : 0;
+      let second = first;
+      while (src && src.stuck && Math.abs(second - first) < 0.3) second = 1.8 * rand(s) - 0.9;
+      for (const [da, off] of [[-0.4, first], [0.4, second]]) {
         if (!src || s.balls.length >= CFG.maxBalls) break;
-        const up = src.stuck ? { vx: 0, vy: -1 } : src;
         const nb = { x: src.x, y: src.y, sp: src.sp, stuck: false, off: 0, vx: 0, vy: 0 };
-        nb.vx = up.vx * Math.cos(da) - up.vy * Math.sin(da);
-        nb.vy = up.vx * Math.sin(da) + up.vy * Math.cos(da);
+        if (src.stuck) aim(nb, off);
+        else {
+          nb.vx = src.vx * Math.cos(da) - src.vy * Math.sin(da);
+          nb.vy = src.vx * Math.sin(da) + src.vy * Math.cos(da);
+        }
         keepSteep(nb);
         s.balls.push(nb);
       }
@@ -617,6 +624,15 @@
     destroy(s, picked, "zap");
   }
 
+  // Ploca je ociscena: pojacanje leti ravno na reket, sve brze, gdje god reket bio.
+  function pull(g, x, y) {
+    g.v = (g.v || CFG.giftSpeed) + CFG.giftPull * TICK;
+    const dist = Math.hypot(x - g.x, y - g.y);
+    const part = Math.min(1, (g.v * TICK) / Math.max(dist, 1e-9));
+    g.x += (x - g.x) * part;
+    g.y += (y - g.y) * part;
+  }
+
   function breakStep(s, inp) {
     const p = s.paddle;
     const wantW = s.fx.long > 0 ? CFG.paddleLong : CFG.paddleW;
@@ -641,7 +657,10 @@
         b.y = CFG.paddleY - CFG.ballBox;
       } else moveBall(s, b);
     }
-    for (const g of s.gifts) g.y += CFG.giftSpeed * TICK;
+    for (const g of s.gifts) {
+      if (s.last === "clean") pull(g, p.x, CFG.paddleY + 0.2);
+      else g.y += CFG.giftSpeed * TICK;
+    }
     const caught = s.gifts.filter(
       (g) => Math.abs(g.y - CFG.paddleY - 0.2) < 0.5 && Math.abs(g.x - p.x) <= p.w / 2 + 0.4
     );
@@ -663,7 +682,10 @@
     }
     if (s.last) {
       // bez zida lopte nemaju sto pogoditi, pa se ceka samo pojacanje koje pada
-      if (clean) for (const b of s.balls.splice(0)) land(s, b);
+      if (clean) {
+        s.last = "clean"; // i kad zid padne tek u zadnjem letu
+        for (const b of s.balls.splice(0)) land(s, b);
+      }
       if (!s.gifts.length && s.balls.every((b) => b.stuck)) endBreak(s, clean);
       return;
     }

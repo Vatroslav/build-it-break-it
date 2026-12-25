@@ -2,6 +2,16 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.23.0, magnet nakon očišćene ploče i Tri lopte s reketa
+- **Nakon očišćene ploče pojačanja sve brže polete na reket,** gdje god on bio, i sva se uhvate (Vatra: "neka pohitaju prema meni -
+  kao magnetom povučeni"). Ostavljaju trag u svojoj boji. Nakon isteka vremena i dalje padaju ravno i treba ih uhvatiti.
+- **Nastavak bez odbrojavanja i kad je ploča upravo očišćena** (Vatra). Isto vrijedi dok se ploča okreće, u oba smjera: tada se
+  ionako nema čime upravljati. Odbrojavanje ostaje u slaganju, dok lopta leti i dok pojačanje pada.
+- **Tri lopte dok lopta stoji na reketu:** dvije nove krenu prema gore, svaka u svom nasumičnom smjeru (Vatra). Dotad su uvijek išle
+  pod ista dva kuta. Kad lopta leti, nove se i dalje odvoje od nje lijevo i desno.
+- **Partija je opet nešto dulja:** polovica završi do 40. runde, prema 34. u 0.22.0 i 33. prije nje (`tools/vatra.js`, 50 partija).
+  Najdulja je 51. Težina nije dirana, čeka se Vatrin zapis.
+
 ## 2026-12-25 - 0.22.0, zadnji let i prijenos pojačanja
 Vatra: "Da, uvedi da zadnji let vrijedi. I uvedi da se pokupljeni powerupovi prenose na iduću rundu. I da ako runda završi dok
 padaju, da je isto zadnji let. Uključujući 'More time', ako napravim clear."
