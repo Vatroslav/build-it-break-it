@@ -14,29 +14,31 @@
   <body>
     <canvas id="c"></canvas>
 
-    <div id="left" class="side">
-      <button id="hold" class="slot">
-        <span class="label" data-t="hold"></span>
-        <canvas id="holdCanvas"></canvas>
-      </button>
-      <dl id="stats">
-        <div class="big"><dt data-t="score"></dt><dd id="score">0</dd></div>
-        <div><dt data-t="round"></dt><dd id="round">1</dd></div>
-        <div class="best"><dt data-t="best"></dt><dd id="best">0</dd></div>
-      </dl>
-    </div>
-
-    <div id="right" class="side">
-      <div class="slot">
-        <span class="label" data-t="next"></span>
-        <ol id="next"></ol>
+    <div id="hud">
+      <div id="left" class="side">
+        <button id="hold" class="slot">
+          <span class="label" data-t="hold"></span>
+          <canvas id="holdCanvas"></canvas>
+        </button>
+        <dl id="stats">
+          <div class="big"><dt data-t="score"></dt><dd id="score">0</dd></div>
+          <div><dt data-t="round"></dt><dd id="round">1</dd></div>
+          <div class="best"><dt data-t="best"></dt><dd id="best">0</dd></div>
+        </dl>
       </div>
-      <button id="pauseBtn" data-title="pause">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4h3v12H6zM11 4h3v12h-3z" /></svg>
-      </button>
-    </div>
 
-    <div id="count" aria-live="off"></div>
+      <div id="right" class="side">
+        <div class="slot">
+          <span class="label" data-t="next"></span>
+          <ol id="next"></ol>
+        </div>
+        <button id="pauseBtn" data-title="pause">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4h3v12H6zM11 4h3v12h-3z" /></svg>
+        </button>
+      </div>
+
+      <div id="count" aria-live="off"></div>
+    </div>
 
     <div id="overlay">
       <div id="card">

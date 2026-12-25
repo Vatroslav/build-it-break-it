@@ -1,3 +1,17 @@
+/* Bahnschrift postoji samo na Windowsima, a DIN Alternate na Appleu; ostali (Android) dobiju Archivo. */
+@font-face {
+  font-family: Archivo;
+  src: url("fonts/archivo-latin.woff2") format("woff2");
+  font-weight: 400 700;
+}
+
+@font-face {
+  font-family: Archivo;
+  src: url("fonts/archivo-latin-ext.woff2") format("woff2");
+  font-weight: 400 700;
+  unicode-range: U+106-107, U+10C-10D, U+110-111, U+160-161, U+17D-17E;
+}
+
 :root {
   --bg: #0a0a0b;
   --ink: #ece9e2;
@@ -19,11 +33,16 @@ body {
   overflow: hidden;
   background: var(--bg);
   color: var(--ink);
-  font-family: Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  font-family: Bahnschrift, "DIN Alternate", Archivo, "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* izrez kamere i traka na dnu; sve na stranici je fixed, pa ovo samo cita layout u app.js */
+body {
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
 
 [hidden] {
@@ -160,40 +179,38 @@ button:focus-visible {
   color: #ff6a52;
 }
 
-/* Mobitel: sve uz plocu ide u traku iznad nje */
+/* Mobitel: sve uz plocu ide u traku iznad nje, poravnatu s rubovima ploce */
+body.narrow #hud {
+  position: fixed;
+  z-index: 2;
+  left: var(--hud-x);
+  right: var(--hud-x);
+  top: var(--hud-y);
+  height: var(--hud-h);
+  display: grid;
+  grid-template:
+    "stats stats pause" 1fr
+    "hold count next" auto / minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  column-gap: 8px;
+}
+
 body.narrow #left,
 body.narrow #right {
-  top: calc(env(safe-area-inset-top) + 6px);
-  height: 78px;
-}
-
-body.narrow #left {
-  left: 12px;
-  right: auto;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 18px;
-  text-align: left;
-}
-
-body.narrow #hold {
-  align-items: flex-start;
-  gap: 4px;
-  min-width: 58px;
-  height: 78px;
+  display: contents;
 }
 
 body.narrow #stats {
-  gap: 0;
+  grid-area: stats;
+  align-self: start;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
 }
 
 body.narrow #stats .big dd {
-  font-size: 28px;
-}
-
-body.narrow #stats dt,
-body.narrow .label {
-  font-size: 13px;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
 }
 
 body.narrow #stats .big dt,
@@ -204,42 +221,100 @@ body.narrow #stats .best {
 body.narrow #stats div:nth-child(2) {
   display: flex;
   gap: 5px;
-  align-items: baseline;
+  color: var(--dim);
 }
 
+body.narrow #stats dt,
 body.narrow #stats dd {
-  font-size: 15px;
+  font-size: 18px;
 }
 
-body.narrow #right {
-  left: auto;
-  right: 8px;
-  display: flex;
-  gap: 6px;
+/* dodirna povrsina je veca od znaka, a znak stoji na rubu ploce */
+body.narrow #pauseBtn {
+  grid-area: pause;
+  justify-self: end;
+  width: 44px;
+  height: 44px;
+  margin: -8px -14px 0 0;
+}
+
+body.narrow #hold,
+body.narrow #right .slot {
+  display: grid;
+  gap: 4px;
+  align-self: end;
+}
+
+body.narrow .label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+}
+
+body.narrow #hold {
+  grid-area: hold;
+  justify-self: start;
+  justify-items: start;
+}
+
+/* zamjena je gumb, pa ima okvir i dok je prazna */
+body.narrow #hold::after {
+  content: "";
+  grid-area: 2 / 1;
+  box-sizing: border-box;
+  width: 68px;
+  height: 38px;
+  border: 1.5px solid #38383c;
+  border-radius: 6px;
+}
+
+body.narrow #hold canvas {
+  grid-area: 2 / 1;
+  place-self: center;
+}
+
+body.narrow #right .slot {
+  grid-area: next;
+  justify-self: end;
 }
 
 body.narrow #next {
   display: flex;
+  align-items: center;
   gap: 10px;
-  margin-top: 4px;
+  height: 38px;
+  margin: 0;
+}
+
+/* prvi koji slijedi je veci, drugi manji */
+body.narrow #next li {
+  display: grid;
+  place-items: center;
+  width: 60px;
+}
+
+body.narrow #next li:nth-child(2) {
+  width: 44px;
+  opacity: 0.6;
 }
 
 body.narrow #next li:nth-child(n + 3) {
   display: none;
 }
 
-body.narrow #pauseBtn {
-  margin: 0;
-  width: 44px;
-  height: 44px;
+body.narrow #count {
+  position: static;
+  grid-area: count;
+  align-self: end;
+  line-height: 38px;
+  font-size: 20px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-body.narrow #count {
-  right: auto;
-  bottom: auto;
-  left: 88px;
-  top: calc(env(safe-area-inset-top) + 58px);
-  font-size: 17px;
+body.narrow.breaking #count {
+  font-size: 34px;
 }
 
 /* dok razbijas, blokovi koji slijede nisu vazni */
@@ -260,7 +335,7 @@ body.menu #count {
   display: grid;
   align-items: center;
   overflow-y: auto;
-  padding: 36px clamp(22px, 8vw, 150px);
+  padding: calc(36px + env(safe-area-inset-top)) clamp(22px, 8vw, 150px) 36px;
   background: rgba(8, 8, 9, 0.94);
   touch-action: pan-y;
 }

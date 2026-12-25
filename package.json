@@ -1,6 +1,6 @@
 {
   "name": "build-it-break-it",
-  "version": "0.24.1",
+  "version": "0.25.0",
   "private": true,
   "scripts": {
     "test": "node --test test/game.test.js",

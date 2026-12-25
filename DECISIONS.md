@@ -2,6 +2,16 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.25.0, mobitel: cijeli ekran i tekst iznad ploče
+Vatra, uz sliku s mobitela: "Zašto nije full screen? I trebamo uljepšati tekst okolo.", pa "Treba bolji font."
+- **Igraj i Nastavi na Androidu otvore cijeli ekran.** Trake preglednika uzimale su visinu, pa je ploča bila uža od ekrana. Izlazak iz
+  cijelog ekrana pauzira igru. iPhone to stranici ne dopušta, a na iPadu ga gasi povlačenje prema dolje, dakle svako ispuštanje bloka.
+- **Mobitel dosad nije imao font igre:** Bahnschrift postoji samo na Windowsima, pa je Android uzeo svoj. Sad dobije Archivo (OFL,
+  19 KB, samo slova koja igra koristi). Na računalu je sve isto. Font još nije konačan, Vatra traži bolji.
+- **Tekst je poravnat s rubovima ploče:** gore bodovi, runda i pauza, ispod zamjena, broj blokova i što slijedi. Prvi blok koji slijedi
+  veći je od drugog, a zamjena ima okvir i dok je prazna, jer je gumb. Sat je u razbijanju krupan.
+- Izrez kamere sad ulazi u račun: dotad bi se tekst na takvom mobitelu spustio na ploču.
+
 ## 2026-12-25 - javni repo
 - Vatra: "Nema razloga zašto bi itko moju igru htio platiti. Tako da idemo napraviti public repo i gurnuti sve tamo." Sažeta
   verzija bez izvornog koda, koju sam predložio, time otpada.

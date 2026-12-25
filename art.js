@@ -213,7 +213,7 @@
     g.rotate(angle || 0);
     g.drawImage(drawBrick(kind, 0, px, ch.charCodeAt(0) % 4), -px / 2, -px / 2);
     g.fillStyle = "#1a0e07";
-    g.font = `700 ${px * 0.84}px Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif`;
+    g.font = `700 ${px * 0.84}px Bahnschrift, "DIN Alternate", Archivo, "Roboto Condensed", "Arial Narrow", system-ui, sans-serif`;
     g.textAlign = "center";
     g.fillText(ch, 0, px * 0.27);
     g.restore();
@@ -312,11 +312,13 @@
   }
 
   // Cijeli blok u malom canvasu, za Slijedi, Zamjenu i pomoc
-  function miniPiece(cv, kind, cell, gift) {
+  // tight: platno je velicine samog bloka, pa ga stranica moze centrirati
+  function miniPiece(cv, kind, cell, gift, tight) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cells = kind ? root.TAGame.shapeCells(kind, 0) : [];
-    const w = 4 * cell;
-    const h = 2 * cell;
+    const span = (i) => Math.max(...cells.map((c) => c[i])) - Math.min(...cells.map((c) => c[i])) + 1;
+    const w = (tight && kind ? span(0) : 4) * cell;
+    const h = (tight && kind ? span(1) : 2) * cell;
     cv.width = w * dpr;
     cv.height = h * dpr;
     cv.style.width = w + "px";

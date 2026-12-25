@@ -85,8 +85,10 @@
     view.h = innerHeight;
     view.dpr = Math.min(devicePixelRatio || 1, 2);
     view.narrow = view.w < view.h * 0.95;
-    const top = view.narrow ? 100 : 28;
-    const bottom = view.narrow ? 16 : 28;
+    const safe = getComputedStyle(document.body);
+    const strip = 98; // visina teksta iznad ploce na mobitelu
+    const top = view.narrow ? strip + 20 + (parseFloat(safe.paddingTop) || 0) : 28;
+    const bottom = view.narrow ? 10 + (parseFloat(safe.paddingBottom) || 0) : 28;
     const side = view.narrow ? 14 : 400;
     // Celija i rub ploce su cijeli broj piksela ekrana, inace se medu celijama vide savovi.
     const fit = Math.min((view.w - side) / (W + 0.64), (view.h - top - bottom) / (H + 0.64));
@@ -108,6 +110,11 @@
     st.setProperty("--by", view.by + "px");
     st.setProperty("--cell", view.cell + "px");
     st.setProperty("--shift", view.shift + "px");
+    // Tekst je sirok kao ploca s okvirom, osim kad je ona preuska za njega.
+    const wide = Math.max((W + 2 * RIM) * view.cell, Math.min(view.w - 24, 350));
+    st.setProperty("--hud-x", (view.w - wide) / 2 + "px");
+    st.setProperty("--hud-y", view.by - RIM * view.cell - 10 - strip + "px");
+    st.setProperty("--hud-h", strip + "px");
     hud.key = "";
   }
 
@@ -504,7 +511,7 @@
 
   // Platno je u celijama, a font ispod 1 px preglednici zaokruze, pa se tekst crta uvecan.
   function setFont(g, size) {
-    g.font = `600 ${size}px Bahnschrift, "DIN Alternate", "Roboto Condensed", system-ui, sans-serif`;
+    g.font = `600 ${size}px Bahnschrift, "DIN Alternate", Archivo, "Roboto Condensed", system-ui, sans-serif`;
   }
 
   function inPixels(g, x, y, fn) {
@@ -1058,14 +1065,15 @@
     hud.key = key;
     $("round").textContent = s.round;
     $("hold").classList.toggle("used", s.held);
-    const mini = view.narrow ? 13 : clamp(Math.round(view.cell * 0.62), 14, 24);
-    Art.miniPiece($("holdCanvas"), s.hold && s.hold.k, mini, s.hold && s.hold.gift);
+    const mini = view.narrow ? 15 : clamp(Math.round(view.cell * 0.62), 14, 24);
+    Art.miniPiece($("holdCanvas"), s.hold && s.hold.k, mini, s.hold && s.hold.gift, view.narrow);
     const list = $("next");
     list.textContent = "";
     s.queue.slice(0, 4).forEach(({ k, gift }, i) => {
       const li = document.createElement("li");
       const cv = document.createElement("canvas");
-      Art.miniPiece(cv, k, i || view.narrow ? mini : Math.round(mini * 1.3), gift);
+      const size = view.narrow ? (i ? 11 : mini) : i ? mini : Math.round(mini * 1.3);
+      Art.miniPiece(cv, k, size, gift, view.narrow);
       li.append(cv);
       list.append(li);
     });
@@ -1234,8 +1242,17 @@
     return s.phase === "break" && (G.homing(s) || (!s.gifts.length && s.balls.every((b) => b.stuck)));
   }
 
+  // Na Androidu igra ide preko cijelog ekrana. iPhone to stranici ne dopusta, a na iPadu cijeli ekran ugasi
+  // povlacenje prema dolje, dakle svako ispustanje bloka.
+  function fillScreen() {
+    if (!/Android/.test(navigator.userAgent) || document.fullscreenElement) return;
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+  }
+
   function begin(fresh) {
     Snd.wake();
+    fillScreen();
     const goOn = running() && !fresh;
     if (running() && fresh) keep();
     if (mode === "start") clearFx();
@@ -1556,6 +1573,16 @@
     });
   addEventListener("resize", layout);
   addEventListener("blur", pause);
+  document.addEventListener("fullscreenchange", () => {
+    layout();
+    if (!document.fullscreenElement) pause();
+  });
+  // Font za mobitel stigne nakon prvog crtanja, a logo i ikona crtaju se samo jednom.
+  document.fonts.addEventListener("loadingdone", () => {
+    $("logo").style.width = "";
+    $("icon").href = Art.icon(64);
+    texts();
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pause();
     Music.setHidden(document.hidden);
