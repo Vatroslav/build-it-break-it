@@ -15,12 +15,15 @@
   const CFG = {
     firstQuota: 8,
     giftsPerBag: 2, // koliko od svakih sedam blokova nosi pojacanje
-    maxQuota: 22, // 88 polja, oko 9 od 14 redova: mora ostati mjesta za ono sto se ne razbije
+    // Do runde quotaFrom najvise 22 bloka: 88 polja, oko 9 od 14 redova. Poslije toga granica raste iz runde u rundu.
+    maxQuota: 22,
+    quotaFrom: 12,
+    quotaPerRound: 1,
     // Ostatak i novi blokovi zajedno, od 140 polja ispod crte. Do runde wallFrom losa runda nije kraj, a poslije
-    // granica raste za polje po rundi do maxWallLate, gdje zid nakon loseg razbijanja jedva stane.
+    // granica raste za polje po rundi do maxWallLate, a to je sve ispod crte.
     maxWall: 112,
     wallFrom: 10,
-    maxWallLate: 126,
+    maxWallLate: 140,
     minBlocks: 4, // toliko ih dobijes i kad nisi razbio gotovo nista
     breakTime: 25,
     flipTicks: 150,
@@ -722,11 +725,12 @@
     emit(s, "flip", { to: "build" });
   }
 
+  const topQuota = (s) => CFG.maxQuota + Math.floor(Math.max(0, s.round - CFG.quotaFrom) * CFG.quotaPerRound);
   const wallLimit = (s) => Math.min(CFG.maxWall + Math.max(0, s.round - CFG.wallFrom), CFG.maxWallLate);
 
   function startBuild(s) {
     s.round++;
-    s.quota = Math.min(s.quota + (s.clean ? 2 : 1), CFG.maxQuota);
+    s.quota = Math.min(s.quota + (s.clean ? 2 : 1), topQuota(s));
     // Kvota raste dalje, ali poslije lose runde dobijes samo onoliko blokova koliko ih ima gdje stati.
     s.left = Math.min(s.quota, Math.max(CFG.minBlocks, Math.floor((wallLimit(s) - countBricks(s)) / 4)));
     s.phase = "build";
@@ -818,9 +822,9 @@
     }
     if (s.v !== 6) return null;
     // Runda zapoceta dok je blokova smjelo biti vise: visak se ne slaze.
-    const extra = s.quota - CFG.maxQuota;
+    const extra = s.quota - topQuota(s);
     if (extra > 0 && s.phase === "build") {
-      s.quota = CFG.maxQuota;
+      s.quota -= extra;
       s.left = Math.max(1, s.left - extra);
     }
     return s;

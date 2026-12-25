@@ -2,6 +2,17 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.24.0, broj blokova raste i nakon 12. runde
+- Vatra: "I opet ne umirem jer igra previše oprašta u Tetris dijelu - premalo blokova padne." Zapis (30 rundi, 0.21.0-0.23.5): od 12.
+  runde svaki put točno 22 bloka, a ostatak zida od 20. do 29. runde 0-9 polja, jednom 30. Smanjenje nakon loše runde se od 12.
+  runde nije nijednom uključilo, pa nije krivo ono nego granica od 22 bloka, uvedena da slaganje bude lakše.
+- **Granica od 22 bloka od 13. runde raste za jedan po rundi** (`quotaFrom`, `quotaPerRound`), pa ih je u 20. rundi 30.
+- **Ostatak i novi blokovi zajedno smiju ispuniti sve ispod crte** (`maxWallLate` 126 → 140, i dalje polje po rundi: 122 u 20., 140 u
+  38.). Od 20. runde to je granica koja stvarno odlučuje, pa je zid svaki put gotovo do crte.
+- **Partija je kraća:** polovica završi do 23. runde, prije do 40.; najdulja 28 (`tools/vatra.js`, 30 partija). Uz pola bloka po
+  rundi bila bi do 27. Uzeo sam jače jer ovo prijavljuje drugi put.
+- Partija u tijeku nastavi s 22 i raste za jedan ili dva po rundi, dok ne dostigne novu granicu.
+
 ## 2026-12-25 - 0.23.5, Tri lopte na isteku vremena i izgled lopte s pojačanjem
 - Vatra: "Pokupio sam 3ball taman kad je vrijeme isteklo - u idućoj rundi ga nisam imao." U zapisu je to 26. runda: uhvaćene su
   kad je vrijeme već isteklo i lopta već pala, pa je po starim pravilima dobio dvije lopte umjesto tri. Zašto nije vidio ni drugu, ne

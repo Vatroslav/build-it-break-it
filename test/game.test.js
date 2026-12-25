@@ -145,7 +145,7 @@ test("partija od prije 0.19.0 zadrzi pojacanja koja su vec bila na blokovima", (
   assert.deepEqual([...up.queue, up.hold].map((b) => b.gift), ["S", null, "J"]);
 });
 
-test("blokova je najvise 22 po rundi, a zapoceta runda s vise njih se skrati", () => {
+test("blokova je do 12. runde najvise 22, poslije svake runde jedan vise, a zapoceta runda s previse njih se skrati", () => {
   const s = G.newGame(5);
   for (let i = 0; i < 20; i++) {
     s.grid = s.grid.map((r) => r.map(() => null));
@@ -155,11 +155,14 @@ test("blokova je najvise 22 po rundi, a zapoceta runda s vise njih se skrati", (
     while (s.phase !== "break") G.step(s, {});
     while (G.countBricks(s)) G.destroy(s, [[0, s.grid[0].findIndex(Boolean)]], "ball"); // uz strop uvijek ima nesto
     while (s.phase !== "build") G.step(s, {});
-    assert.equal(s.left, s.quota);
-    assert.ok(s.quota <= 22);
+    assert.ok(s.quota <= 22 + Math.max(0, s.round - 12), `runda ${s.round}: ${s.quota}`);
+    // prazna ploca: dobije se cijela kvota dok stane ispod crte
+    assert.equal(s.left, Math.min(s.quota, Math.floor((112 + Math.max(0, s.round - 10)) / 4)));
+    if (s.round === 12) assert.equal(s.quota, 22);
+    if (s.round === 20) assert.equal(s.quota, 30);
   }
-  assert.equal(s.quota, 22);
   const old = JSON.parse(JSON.stringify(s));
+  old.round = 12;
   Object.assign(old, { quota: 30, left: 20 });
   assert.deepEqual([G.upgrade(old).quota, old.left], [22, 12]);
   Object.assign(old, { quota: 30, left: 3 });
@@ -497,8 +500,9 @@ test("nakon lose runde dobijes manje blokova, a kvota raste dalje", () => {
   assert.deepEqual(next(25, 21), [21, 22]);
   assert.deepEqual(next(108, 21), [4, 22]);
   // Kasnije isti ostatak donosi sve vise blokova, pa losa runda moze biti i zadnja.
-  assert.deepEqual([10, 14, 18, 24, 60].map((round) => next(51, 22, round)[0]), [15, 16, 17, 18, 18]);
-  assert.equal(next(38, 22, 24)[0], 22);
+  assert.deepEqual([10, 14, 18, 24, 60].map((round) => next(51, 22, round)[0]), [15, 16, 17, 18, 22]);
+  assert.equal(next(38, 40, 24)[0], 22);
+  assert.deepEqual(next(0, 22, 31), [24, 24], "partija zapoceta sa starom granicom raste postupno");
 });
 
 test("lopta svaku rundu krece brze, do gornje granice, i ne preskoci reket", () => {
