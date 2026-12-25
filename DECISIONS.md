@@ -2,6 +2,11 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.23.2, isti tempo u slaganju i razbijanju
+- Vatra: "Beat bi trebao biti iste brzine u obje igre." **Oba dijela iste runde sviraju istim tempom:** 82 udarca u minuti u prvoj
+  rundi, 150 u 21., pa po jedan više do 180 u 51. Time ne vrijedi ni sporije razbijanje iz 0.21.1 ni brže iz 0.23.1.
+- Početnih 82 je između dotadašnjih 88 (slaganje) i 78 (razbijanje).
+
 ## 2026-12-25 - 0.23.1, mirnija glazba slaganja u kasnim rundama
 - Vatra: "Mjuza je na rundi 21 prebrza na tetrisu." **Slaganje u 21. rundi ima 150 udaraca u minuti umjesto 200,** pa dalje raste
   po jedan po rundi do 180 u 51. rundi. 150 je tempo koji je od 0.16.0 do 0.20.0 svirao od 30. runde, a nije mu smetao.
