@@ -654,7 +654,7 @@ test("kraj duge partije stigne u zapis i kad preglednik odbije keepalive", async
   assert.deepEqual(JSON.parse(store["ta:unsent"]), []);
 });
 
-test("glazba krene sporo, razbijanje sporije od slaganja, i ubrzava do 21. runde", () => {
+test("glazba krene sporo, razbijanje sporije od slaganja, a u kasnim rundama je slaganje mirnije", () => {
   const window = { TASynth: {} };
   new Function("window", fs.readFileSync(path.join(__dirname, "../music.js"), "utf8"))(window);
   const { tempo } = window.TAMusic;
@@ -662,9 +662,10 @@ test("glazba krene sporo, razbijanje sporije od slaganja, i ubrzava do 21. runde
   for (const part of ["build", "break"]) {
     assert.ok(tempo(part, 5) < 100, `${part} u 5. rundi: ${tempo(part, 5)}`);
     for (let n = 2; n <= 21; n++) assert.ok(tempo(part, n) > tempo(part, n - 1), `${part} ${n}`);
-    assert.equal(tempo(part, 40), 200);
   }
-  for (let n = 1; n < 21; n++) assert.ok(tempo("break", n) < tempo("build", n));
+  for (let n = 1; n <= 5; n++) assert.ok(tempo("break", n) < tempo("build", n));
+  assert.deepEqual([21, 40, 51, 90].map((n) => tempo("build", n)), [150, 169, 180, 180]);
+  assert.deepEqual([21, 40, 90].map((n) => tempo("break", n)), [200, 200, 200]);
 });
 
 test("lopta svaki put krece u drugom smjeru, lijevo ili desno", () => {

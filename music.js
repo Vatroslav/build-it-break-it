@@ -10,14 +10,16 @@
   const BARS = 32;
   const SWING = 0.08;
 
-  // Prve runde su spore, razbijanje jos sporije jer u njemu svira vise toga. Ubrzava sve jace, a zadnji put u
-  // 21. rundi, kad i lopta dode do najvece brzine.
+  // Prve runde su spore, razbijanje jos sporije jer u njemu svira vise toga. Ubrzava sve jace do 21. runde, kad i
+  // lopta dode do najvece brzine. Slaganje tad ostane mirnije, pa dalje raste po jedan udarac po rundi, kao i blokovi.
   const START = { build: 88, break: 78 };
-  const TOP = 200;
+  const FULL = { build: 150, break: 200 };
+  const TOP = { build: 180, break: 200 };
   function tempo(part, round) {
     if (part === "menu") return 112;
     const far = Math.min((round - 1) / 20, 1);
-    return Math.round(START[part] + (TOP - START[part]) * Math.pow(far, 1.6));
+    const late = Math.max(0, round - 21);
+    return Math.min(TOP[part], Math.round(START[part] + (FULL[part] - START[part]) * Math.pow(far, 1.6)) + late);
   }
   // Uz tempo se u rundi 10 i 20 pridruzi jos instrumenata.
   const layer = (part, round) => (part === "menu" ? 0 : round >= 20 ? 2 : round >= 10 ? 1 : 0);

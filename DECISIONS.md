@@ -2,6 +2,11 @@
 
 Najnovije na vrhu. Odluka, pa razlog.
 
+## 2026-12-25 - 0.23.1, mirnija glazba slaganja u kasnim rundama
+- Vatra: "Mjuza je na rundi 21 prebrza na tetrisu." **Slaganje u 21. rundi ima 150 udaraca u minuti umjesto 200,** pa dalje raste
+  po jedan po rundi do 180 u 51. rundi. 150 je tempo koji je od 0.16.0 do 0.20.0 svirao od 30. runde, a nije mu smetao.
+- **Razbijanje je ostalo isto** (200 od 21. runde), jer je spomenuo samo slaganje. Od 8. runde je zato brže od slaganja.
+
 ## 2026-12-25 - 0.23.0, magnet nakon očišćene ploče i Tri lopte s reketa
 - **Nakon očišćene ploče pojačanja sve brže polete na reket,** gdje god on bio, i sva se uhvate (Vatra: "neka pohitaju prema meni -
   kao magnetom povučeni"). Ostavljaju trag u svojoj boji. Nakon isteka vremena i dalje padaju ravno i treba ih uhvatiti.
